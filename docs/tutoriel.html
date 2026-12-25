@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutoriel : Versailles en 1952</title>
+<link rel="icon" href="images/icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+<a class="brand" href="index.html"><img src="images/icon.svg" alt="">Remonter le Temps pour QGIS</a>
+<nav><a href="index.html">Accueil</a><a href="installation.html">Installation</a><a href="tutoriel.html" aria-current="page">Tutoriel</a><a href="guide.html">Guide</a><a href="https://github.com/IGNF-Xavier/qgis_remonterletemps_pva">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<h1>Tutoriel : Versailles en 1952</h1>
+<p class="lead">De l'adresse au GeoTIFF calé, en quelques minutes.</p>
+
+<h2>1. Chercher un lieu</h2>
+<p>Ouvrir le panneau, saisir <em>versailles</em> et choisir la proposition. La carte se centre sur le lieu et le cercle bleu montre la zone de recherche. Le bouton <em>Fond de carte</em> ajoute l'ortho actuelle sous les autres couches.</p>
+<figure class="panel"><a href="images/lieu.png"><img src="images/lieu.png" alt="Propositions d'adresses" loading="lazy"></a><figcaption>Les propositions apparaissent pendant la saisie.</figcaption></figure>
+<h2>2. Limiter la période</h2>
+<p>Régler les années de <em>1950</em> à <em>1960</em>, garder le rayon de 0,50 km et cliquer sur <em>Rechercher</em>. Les clichés sont groupés par mission.</p>
+
+<h2>3. Choisir un cliché</h2>
+<p>Déplier la mission de 1952 <em>2214-0471</em> et cliquer sur le cliché 11. L'aperçu est tourné vers le nord et l'emprise apparaît en rouge sur la carte. Les points orange marquent les centres des clichés.</p>
+<figure><a href="images/resultats.jpg"><img src="images/resultats.jpg" alt="Résultats et aperçu d'un cliché" loading="lazy"></a><figcaption>Vignettes de la mission, aperçu du cliché 11 et emprise sur la carte.</figcaption></figure>
+<h2>4. Le voir sur la carte</h2>
+<p>Laisser la case <em>recaler</em> cochée et cliquer sur <em>Voir sur la carte</em>. Après une quinzaine de secondes, la photo se superpose à l'ortho actuelle. Décocher puis recocher la couche pour comparer les deux époques.</p>
+<div class="pair">
+<figure><a href="images/carte-recalee.jpg"><img src="images/carte-recalee.jpg" alt="Photo de 1952 calée" loading="lazy"></a><figcaption>1952.</figcaption></figure><figure><a href="images/carte-aujourdhui.jpg"><img src="images/carte-aujourdhui.jpg" alt="Ortho actuelle" loading="lazy"></a><figcaption>Aujourd'hui.</figcaption></figure>
+</div>
+
+<h2>5. Constituer une sélection</h2>
+<p>Cliquer sur <em>Ajouter à la sélection</em>. <em>Photos voisines</em> liste ensuite les clichés de la même mission qui recouvrent celui-ci : ajouter le cliché 12. Une étoile marque les documents retenus.</p>
+<figure class="panel"><a href="images/voisines.png"><img src="images/voisines.png" alt="Photos voisines" loading="lazy"></a><figcaption>Les voisins du cliché 11.</figcaption></figure>
+<h2>6. Chercher ailleurs d'un clic</h2>
+<p>Activer <em>Pointer sur la carte</em> et cliquer : la recherche repart de ce point.</p>
+<figure><a href="images/pointer.jpg"><img src="images/pointer.jpg" alt="Recherche à partir d'un clic" loading="lazy"></a><figcaption>Nouveau centre de recherche choisi sur la carte.</figcaption></figure>
+<h2>7. Fabriquer les fichiers</h2>
+<p>Dans l'onglet <em>Sélection</em>, garder le produit <em>Image calée sur l'ortho actuelle (GeoTIFF)</em> et un pixel de 0,5 m, choisir le dossier de sortie, puis <em>Fabriquer</em>. Le bouton <em>Annuler</em> arrête le traitement à tout moment.</p>
+<figure class="panel"><a href="images/selection.png"><img src="images/selection.png" alt="Onglet Sélection" loading="lazy"></a><figcaption>La sélection et les réglages de fabrication.</figcaption></figure>
+<h2>8. Exporter</h2>
+<p><em>Exporter les emprises</em> écrit un GeoPackage et l'ajoute au projet en contour. <em>Exporter pour Pompéi</em> prépare un fichier par mission et les commandes à lancer.</p>
+
+<h2>9. Les cartes anciennes</h2>
+<p>De retour dans <em>Rechercher</em>, choisir <em>Cartes anciennes</em>, remettre les années à <em>début</em> et <em>2026</em>, puis relancer. Les feuilles de Cassini, d'état-major et des séries suivantes apparaissent avec leur aperçu.</p>
+<figure class="panel"><a href="images/cartes.png"><img src="images/cartes.png" alt="Cartes anciennes" loading="lazy"></a><figcaption>La feuille de Paris de la carte de Cassini.</figcaption></figure>
+</main>
+<footer><div class="wrap">Extension libre sous licence GPL-3.0. Données et fonds de carte © IGN, Géoplateforme.</div></footer>
+</body>
+</html>

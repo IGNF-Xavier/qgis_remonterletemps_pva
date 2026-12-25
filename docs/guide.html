@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide d'utilisation</title>
+<link rel="icon" href="images/icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+<a class="brand" href="index.html"><img src="images/icon.svg" alt="">Remonter le Temps pour QGIS</a>
+<nav><a href="index.html">Accueil</a><a href="installation.html">Installation</a><a href="tutoriel.html">Tutoriel</a><a href="guide.html" aria-current="page">Guide</a><a href="https://github.com/IGNF-Xavier/qgis_remonterletemps_pva">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<h1>Guide d'utilisation</h1>
+<h2>Onglet Rechercher</h2>
+<table>
+<tr><th>Lieu ou adresse</th><td>Recherche par le service de géocodage de l'IGN.</td></tr>
+<tr><th>Pointer sur la carte</th><td>Le clic suivant fixe le centre et lance la recherche.</td></tr>
+<tr><th>Centre de la vue</th><td>Prend le centre de la carte affichée.</td></tr>
+<tr><th>Rayon</th><td>De 50 m à 10 km.</td></tr>
+<tr><th>Type et années</th><td>Photos aériennes ou cartes anciennes, sur la période voulue.</td></tr>
+<tr><th>Filtres</th><td>Couleur, support argentique ou numérique, masquage des obliques.</td></tr>
+</table>
+<p>Dans la liste, une étoile signale un document présent dans une sélection et le gris un document déjà consulté. Le clic droit propose l'ajout à la sélection, le zoom sur l'emprise et l'ouverture sur le site de l'IGN.</p>
+
+<h2>Onglet Sélection</h2>
+<p>Les dossiers se créent, se renomment et se suppriment. Sans ligne choisie, les actions portent sur tout le dossier.</p>
+<h3>Produits</h3>
+<table>
+<tr><th>Produit</th><th>Contenu</th><th>Sous-dossier</th></tr>
+<tr><td>Calée sur l'ortho actuelle</td><td>GeoTIFF ajusté par comparaison avec l'ortho.</td><td><code>calages/</code></td></tr>
+<tr><td>Calée et corrigée du relief</td><td>GeoTIFF redressé avec le RGE ALTI.</td><td><code>calages/</code></td></tr>
+<tr><td>Positionnée par l'IGN</td><td>GeoTIFF placé d'après les métadonnées, sans ajustement.</td><td><code>calages/</code></td></tr>
+<tr><td>JPEG ou PNG</td><td>Sans géoréférencement, grand côté au choix.</td><td><code>images/</code></td></tr>
+<tr><td>Scan d'origine</td><td>Le TIFF diffusé par l'IGN.</td><td><code>scans/</code></td></tr>
+</table>
+<p>Le sous-dossier <code>_cache/</code> évite de relire ce qui l'a déjà été ; il peut être supprimé.</p>
+
+<h2>Comment la photo est calée</h2>
+<ol>
+<li>Elle est placée d'après le centre, l'échelle et l'orientation publiés par l'IGN.</li>
+<li>Elle est comparée à l'ortho actuelle pour corriger décalage, rotation et échelle.</li>
+<li>Le résultat est contrôlé. S'il n'est pas fiable, la position de l'IGN est conservée et un message le signale.</li>
+</ol>
+<p class="note">Les paysages entièrement transformés, les grandes cultures et les forêts offrent peu de repères durables : le calage peut y être refusé. La position de l'IGN peut alors être décalée de plusieurs dizaines de mètres.</p>
+
+<h3>Correction du relief</h3>
+<p>Elle demande assez de points d'appui et s'appuie sur un modèle simplifié de la prise de vue. Elle réduit les déformations en terrain accidenté, sans égaler une orthorectification photogrammétrique.</p>
+
+<h2>Aller plus loin avec Pompéi</h2>
+<p><a href="https://github.com/IGNF/Pompei">Pompéi</a> est la chaîne photogrammétrique de l'IGN (aérotriangulation, modèle de surface, mosaïque). Elle s'exécute à part, dans un conteneur Docker. L'export de l'extension produit, pour chaque mission, le fichier de sélection qu'attend son script de récupération des images, et la commande à lancer. Il faut au moins deux clichés qui se recouvrent.</p>
+
+<h2>Dépannage</h2>
+<table>
+<tr><th>Aucun résultat</th><td>Élargir le rayon ou la période, retirer les filtres.</td></tr>
+<tr><th>« Recalage non fiable » ou « non retenu »</th><td>La photo est à la position de l'IGN. Essayer un cliché voisin ou d'une autre date, ou ajuster avec le géoréférenceur de QGIS.</td></tr>
+<tr><th>Fichier introuvable</th><td>Le service de l'IGN ne fournit pas ce document.</td></tr>
+<tr><th>Autre message</th><td>Le bouton <em>Journal</em>, en bas du panneau, en donne le détail. Pour signaler un problème : <a href="https://github.com/IGNF-Xavier/qgis_remonterletemps_pva/issues">les tickets du dépôt</a>.</td></tr>
+</table>
+</main>
+<footer><div class="wrap">Extension libre sous licence GPL-3.0. Données et fonds de carte © IGN, Géoplateforme.</div></footer>
+</body>
+</html>

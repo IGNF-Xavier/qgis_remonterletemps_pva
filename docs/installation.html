@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Installation</title>
+<link rel="icon" href="images/icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+<a class="brand" href="index.html"><img src="images/icon.svg" alt="">Remonter le Temps pour QGIS</a>
+<nav><a href="index.html">Accueil</a><a href="installation.html" aria-current="page">Installation</a><a href="tutoriel.html">Tutoriel</a><a href="guide.html">Guide</a><a href="https://github.com/IGNF-Xavier/qgis_remonterletemps_pva">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<h1>Installation</h1>
+<h2>Ce qu'il faut</h2>
+<ul>
+<li>QGIS 3.28 ou plus récent, y compris QGIS 4.</li>
+<li>Un accès à internet : les données viennent de la Géoplateforme de l'IGN.</li>
+<li>Aucune clé d'accès, aucune bibliothèque à ajouter.</li>
+</ul>
+<h2>Depuis le ZIP</h2>
+<ol>
+<li>Télécharger <code>remonter_le_temps-&lt;version&gt;.zip</code> sur la page des <a href="https://github.com/IGNF-Xavier/qgis_remonterletemps_pva/releases/latest">releases</a>.</li>
+<li>Dans QGIS, ouvrir <em>Extensions</em> puis <em>Installer/Gérer les extensions</em>.</li>
+<li>Choisir <em>Installer depuis un ZIP</em>, désigner le fichier, puis <em>Installer</em>.</li>
+<li>Ouvrir le panneau avec le bouton de la barre d'outils, ou depuis le menu <em>Raster</em>.</li>
+</ol>
+<h2>Mise à jour</h2>
+<p>Installer le nouveau ZIP par-dessus l'ancien, puis redémarrer QGIS. Les sélections enregistrées sont conservées.</p>
+<h2>Si l'extension ne se charge pas</h2>
+<p>L'extension propose alors une entrée <em>diagnostic</em> qui affiche la cause. La plus fréquente sous Windows est une seconde copie de numpy installée dans le dossier utilisateur de Python, qui prend la place de celle de QGIS. Depuis l'<em>OSGeo4W Shell</em> :</p>
+<p><code>python -m pip uninstall numpy</code></p>
+<p>Si QGIS signale qu'il a désactivé l'extension après un plantage, la réactiver dans la liste des extensions installées une fois la cause corrigée.</p>
+</main>
+<footer><div class="wrap">Extension libre sous licence GPL-3.0. Données et fonds de carte © IGN, Géoplateforme.</div></footer>
+</body>
+</html>
