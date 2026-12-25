@@ -38,7 +38,7 @@ class BrokenPlugin(object):
             u"Remonter le temps",
             u"L'extension n'a pas pu se charger : cliquez sur son icone pour "
             u"le diagnostic.",
-            level=Qgis.Critical, duration=12)
+            level=getattr(Qgis, "MessageLevel", Qgis).Critical, duration=12)
 
     def unload(self):
         if self.action is not None:
@@ -47,28 +47,23 @@ class BrokenPlugin(object):
             self.action = None
 
     def report(self):
-        try:
-            from . import deps
-            diag = deps.diagnose()
-        except Exception as exc:  # noqa: BLE001
-            diag = u"Diagnostic indisponible : %s" % exc
         return (
-            u"L'extension n'a pas pu demarrer.\n\n"
-            u"Dans la quasi-totalite des cas, la cause est un conflit entre "
-            u"deux installations de numpy : QGIS embarque la sienne, et une "
-            u"autre presente dans le site utilisateur passe avant sur "
-            u"sys.path. Les modules compiles contre l'une (GDAL, scipy) "
-            u"refusent alors de s'executer avec l'autre.\n\n"
+            u"L'extension n'a pas pu démarrer.\n\n"
+            u"La cause la plus fréquente est un conflit entre deux "
+            u"installations de numpy : QGIS embarque la sienne, et une autre, "
+            u"présente dans le site utilisateur, passe avant sur sys.path. Les "
+            u"modules compilés contre l'une (GDAL, scipy) refusent alors de "
+            u"s'exécuter avec l'autre.\n\n"
             u"Correction, depuis l'OSGeo4W Shell :\n"
             u"    python -m pip uninstall numpy\n"
             u"    python -c \"import numpy; print(numpy.__file__)\"\n"
-            u"Le chemin affiche doit se trouver dans l'installation QGIS.\n\n"
-            u"%s\n\n--- Trace d'origine ---\n%s" % (diag, self.trace))
+            u"Le chemin affiché doit se trouver dans l'installation de QGIS.\n\n"
+            u"--- Trace d'origine ---\n%s" % self.trace)
 
     def show_report(self):
         box = QMessageBox(self.iface.mainWindow())
-        box.setIcon(QMessageBox.Warning)
+        box.setIcon(QMessageBox.Icon.Warning)
         box.setWindowTitle(u"Remonter le Temps - diagnostic")
         box.setText(u"L'extension n'a pas pu se charger.")
         box.setDetailedText(self.report())
-        box.exec_() if hasattr(box, "exec_") else box.exec()
+        box.exec()

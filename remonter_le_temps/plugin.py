@@ -3,10 +3,10 @@
 
 import os
 
+from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QAction
 
-from .compat import RIGHT_DOCK
 from .dock import RltDock
 
 PLUGIN_DIR = os.path.dirname(__file__)
@@ -31,10 +31,7 @@ class RltPlugin(object):
 
     def unload(self):
         if self.dock is not None:
-            try:
-                self.dock._disconnect_project()
-            except Exception:  # noqa: BLE001
-                pass
+            self.dock.cleanup()
             self.iface.removeDockWidget(self.dock)
             self.dock.deleteLater()
             self.dock = None
@@ -46,7 +43,8 @@ class RltPlugin(object):
     def toggle(self, checked):
         if self.dock is None:
             self.dock = RltDock(self.iface, self.iface.mainWindow())
-            self.iface.addDockWidget(RIGHT_DOCK, self.dock)
+            self.iface.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea,
+                                     self.dock)
             self.dock.visibilityChanged.connect(self._sync)
         self.dock.setVisible(checked)
 
