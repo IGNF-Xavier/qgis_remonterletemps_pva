@@ -65,6 +65,17 @@ python scripts/build_zip.py    # -> dist/remonter_le_temps-<version>.zip
 4. **Ajouter à la sélection**, puis ouvrir l'onglet *Sélection*.
 5. Choisir le produit, la taille du pixel et le dossier, puis **Fabriquer**.
 
+## Automatiser
+
+Toutes les opérations sont des algorithmes de la boîte à outils Processing
+(*Remonter le Temps (PVA IGN)*), et le panneau les appelle. Le modèle
+**Un lieu à travers le temps** enchaîne la recherche autour d'un point, le choix
+d'un cliché par période, puis le téléchargement et le calage. Il se lance depuis
+la boîte à outils, en traitement par lot ou avec `qgis_process`.
+
+[Page Automatiser](https://ignf-xavier.github.io/qgis_remonterletemps_pva/automatisation.html) ·
+[fichier .model3](remonter_le_temps/models/un_lieu_a_travers_le_temps.model3)
+
 ## Comparer
 
 Onglet *Comparer* : choisir un affichage (rideau gauche/droite, rideau haut/bas,
@@ -127,6 +138,9 @@ remonter_le_temps/
 ├── selection_panel.py   onglet Sélection
 ├── compare_panel.py     onglet Comparer
 ├── compare.py           rideau, loupe, côte à côte
+├── toolbox.py           algorithmes Processing
+├── bridge.py            appel des algorithmes par le panneau
+├── models/              modèle .model3 (scripts/build_model.py)
 ├── catalog.py           missions et documents
 ├── ign_api.py           services de la Géoplateforme
 ├── processing.py        produits

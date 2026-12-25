@@ -3,6 +3,23 @@
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
 versionnement sémantique.
 
+## [2.2.0] - 2026-12-25
+
+### Ajouté
+- Boîte à outils Processing « Remonter le Temps (PVA IGN) » : rechercher des
+  documents, rechercher les clichés voisins, choisir les clichés, télécharger et
+  caler, poser sur la carte, exporter les emprises, préparer un chantier Pompéi.
+- Modèle « Un lieu à travers le temps » (`.model3`) : recherche, choix d'un
+  cliché par période et calage en une fois, aussi avec `qgis_process`.
+- Documentation : page *Automatiser*.
+
+### Modifié
+- Le panneau passe par ces algorithmes.
+
+### Corrigé
+- QGIS pouvait se fermer brutalement pendant un recalage, quand l'interface
+  exécutait du code au même moment. Le calcul se fait maintenant sur un seul fil.
+
 ## [2.1.0] - 2026-12-25
 
 ### Ajouté

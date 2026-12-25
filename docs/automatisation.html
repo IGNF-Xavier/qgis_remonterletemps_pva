@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Automatiser : traitements et modèle</title>
+<link rel="icon" href="images/icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+<a class="brand" href="index.html"><img src="images/icon.svg" alt="">Remonter le Temps pour QGIS</a>
+<nav><a href="index.html">Accueil</a><a href="installation.html">Installation</a><a href="tutoriel.html">Tutoriel</a><a href="guide.html">Guide</a><a href="automatisation.html" aria-current="page">Automatiser</a><a href="traitements.html">Traitements</a><a href="https://github.com/IGNF-Xavier/qgis_remonterletemps_pva">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<h1>Automatiser</h1>
+<p class="lead">Toutes les opérations de l'extension sont des algorithmes de la boîte à outils Processing. Le panneau les appelle ; vous pouvez les enchaîner vous-même.</p>
+
+<h2 id="modele">Le modèle « Un lieu à travers le temps »</h2>
+<p>Vous désignez un lieu : le modèle cherche les photos aériennes qui le couvrent, en garde une par période, les télécharge, les cale sur l'ortho actuelle et les ajoute au projet.</p>
+<figure><a href="images/modele.png"><img src="images/modele.png" alt="Schéma du modèle : rechercher, choisir, télécharger et caler" loading="lazy"></a><figcaption>Le modèle dans le modeleur de QGIS.</figcaption></figure>
+
+<h3>Le lancer</h3>
+<ol>
+<li>Activez l'extension, puis ouvrez la boîte à outils (<em>Traitement ▸ Boîte à outils</em>).</li>
+<li>Ouvrez <em>Remonter le Temps (PVA IGN) ▸ Automatisation</em> et double-cliquez sur <em>Un lieu à travers le temps</em>.</li>
+<li>Cliquez le lieu sur la carte, choisissez un dossier de sortie, puis <em>Exécuter</em>.</li>
+</ol>
+
+<h3>Ses paramètres</h3>
+<table>
+<tr><th>Paramètre</th><th>Par défaut</th><th>Rôle</th></tr>
+<tr><td>Lieu</td><td></td><td>Point cliqué sur la carte.</td></tr>
+<tr><td>Rayon (m)</td><td>300</td><td>Toute photo qui touche ce cercle est candidate.</td></tr>
+<tr><td>Année de début, de fin</td><td>1945, 2000</td><td>0 = sans limite.</td></tr>
+<tr><td>Clichés à garder</td><td>un par décennie</td><td>Par décennie, par année, par mission, ou tous.</td></tr>
+<tr><td>Nombre maximal de clichés</td><td>6</td><td>Répartis sur la période ; 0 = sans limite.</td></tr>
+<tr><td>Fichier à fabriquer</td><td>image calée</td><td>Calée, calée et corrigée du relief, positionnée par l'IGN, JPEG, PNG ou scan d'origine.</td></tr>
+<tr><td>Dossier de sortie</td><td></td><td>Les images calées vont dans le sous-dossier <code>calages</code>.</td></tr>
+</table>
+<p>En sortie : la couche des emprises des clichés choisis et, pour les images géoréférencées, les images chargées dans le projet. Un cliché dont le recalage n'est pas fiable reste à la position de l'IGN, et le journal le dit.</p>
+<p>Exemple mesuré sur la colline de Fourvière, avec un rayon de 100 m et 3 clichés : 146 photos trouvées, celles de 1945, 1966 et 1990 retenues, deux recalées et une laissée à la position de l'IGN, en un peu plus de deux minutes.</p>
+
+<p><a class="button" href="https://raw.githubusercontent.com/IGNF-Xavier/qgis_remonterletemps_pva/main/remonter_le_temps/models/un_lieu_a_travers_le_temps.model3" download>Télécharger le fichier .model3</a></p>
+<p>Le modèle est déjà livré avec l'extension. Le fichier sert à en faire votre propre version : ouvrez-le dans le modeleur (<em>Traitement ▸ Modeleur graphique ▸ Ouvrir</em>), modifiez-le, puis enregistrez-le sous un autre nom. Il a besoin de l'extension activée pour fonctionner.</p>
+
+<h3>En traitement par lot</h3>
+<p>Clic droit sur le modèle, <em>Exécuter comme processus de lot</em> : une ligne par lieu, avec un dossier de sortie différent par ligne.</p>
+
+<h2 id="ligne">En ligne de commande</h2>
+<p><code>qgis_process</code>, livré avec QGIS, exécute le modèle sans ouvrir de fenêtre. Activez l'extension une fois, puis lancez le modèle par le chemin de son fichier. Sous Windows, depuis le <em>Shell OSGeo4W</em> :</p>
+<pre><code>qgis_process plugins enable remonter_le_temps
+qgis_process run "un_lieu_a_travers_le_temps.model3" -- LIEU="4.8224,45.7623 [EPSG:4326]" RAYON=100 ANNEE_DEBUT=1945 ANNEE_FIN=2000 GROUPE=0 MAXIMUM=3 PRODUIT=0 DOSSIER=C:\temps\fourviere emprises=C:\temps\fourviere\emprises.gpkg</code></pre>
+<p><code>GROUPE</code> : 0 décennie, 1 année, 2 mission, 3 tous. <code>PRODUIT</code> : 0 calée, 1 calée et relief, 2 positionnée, 3 JPEG, 4 PNG, 5 scan.</p>
+
+<h2 id="algorithmes">Les algorithmes</h2>
+<table>
+<tr><th>Identifiant</th><th>Nom dans la boîte à outils</th><th>Entrée</th><th>Sortie</th></tr>
+<tr><td><code>rlt:rechercher</code></td><td>Rechercher des documents</td><td>Lieu, rayon, années, photos ou cartes</td><td>Emprises des documents</td></tr>
+<tr><td><code>rlt:voisins</code></td><td>Rechercher les clichés voisins</td><td>Un cliché</td><td>Les clichés de sa mission qui le recouvrent</td></tr>
+<tr><td><code>rlt:choisir</code></td><td>Choisir les clichés</td><td>Documents trouvés</td><td>Un par décennie, année ou mission</td></tr>
+<tr><td><code>rlt:produire</code></td><td>Télécharger et caler les clichés</td><td>Documents</td><td>Fichiers, et un bilan cliché par cliché</td></tr>
+<tr><td><code>rlt:poser</code></td><td>Poser un cliché sur la carte</td><td>Un cliché</td><td>Image légère géoréférencée</td></tr>
+<tr><td><code>rlt:emprises</code></td><td>Exporter les emprises</td><td>Documents</td><td>GeoPackage</td></tr>
+<tr><td><code>rlt:pompei</code></td><td>Préparer un chantier Pompéi</td><td>Clichés</td><td>Fichiers de sélection et commandes</td></tr>
+</table>
+<p>Les entrées « documents » sont des couches produites par <code>rlt:rechercher</code> (ou <code>rlt:choisir</code>, <code>rlt:voisins</code>) : leur champ <code>fiche</code> décrit chaque document. Vous pouvez y sélectionner des emprises à la main et cocher <em>Entités sélectionnées uniquement</em>.</p>
+
+<h3>Depuis la console Python de QGIS</h3>
+<pre><code>import processing
+
+trouves = processing.run("rlt:rechercher", {
+    "LIEU": "2.112,48.822 [EPSG:4326]", "RAYON": 300,
+    "ANNEE_DEBUT": 1949, "ANNEE_FIN": 1960, "TYPE": 0,
+    "DOCUMENTS": "TEMPORARY_OUTPUT"})
+
+choix = processing.run("rlt:choisir", {
+    "DOCUMENTS": trouves["DOCUMENTS"], "GROUPE": 1, "MAXIMUM": 4,
+    "CHOIX": "TEMPORARY_OUTPUT"})
+
+processing.runAndLoadResults("rlt:produire", {
+    "DOCUMENTS": choix["CHOIX"], "PRODUIT": 0, "GRAND_COTE": 4000,
+    "PIXEL": 0.5, "GARDER_SCAN": False, "CHARGER": True,
+    "DOSSIER": "C:/temps/versailles"})</code></pre>
+</main>
+<footer><div class="wrap">Extension libre sous licence GPL-3.0. Données et fonds de carte © IGN, Géoplateforme.</div></footer>
+</body>
+</html>
