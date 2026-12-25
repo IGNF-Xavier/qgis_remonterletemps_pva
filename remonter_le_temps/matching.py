@@ -22,8 +22,6 @@ coordonnees issues du calage initial.
 """
 
 import math
-import os
-from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 from osgeo import gdal
@@ -510,9 +508,10 @@ def _tiles(src_ds, gcps, T0, footprint, srs_wkt, ref, ref_grid,
     positions = [(iy, ix)
                  for iy in np.linspace(0, g.h - size, count).astype(int)
                  for ix in np.linspace(0, g.w - size, count).astype(int)]
-    # calcul pur (numpy libere le verrou pendant les transformees)
-    with ThreadPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as pool:
-        found = [hit for hit in pool.map(one, positions) if hit is not None]
+    # un seul fil, volontairement : reparti sur plusieurs, ce calcul faisait
+    # planter QGIS des que du code Python s'executait en meme temps dans
+    # l'interface
+    found = [hit for hit in map(one, positions) if hit is not None]
 
     if len(found) < 3:
         return None
