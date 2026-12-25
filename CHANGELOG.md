@@ -3,6 +3,35 @@
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
 versionnement sémantique.
 
+## [2.0.0] - 2026-12-25
+
+Refonte complète de l'extension.
+
+### Ajouté
+- Recherche par adresse, clic sur la carte ou centre de la vue, avec rayon et
+  période, comme sur le nouveau site Remonter le temps.
+- Résultats groupés par mission, vignettes remises au nord, emprises sur la
+  carte, photos voisines, filtres couleur, support et obliques.
+- Cartes anciennes : recherche, aperçu et téléchargement.
+- Sélections rangées en dossiers et conservées, export GeoPackage, export des
+  fichiers d'entrée de Pompéi.
+- Produits JPEG, PNG, scan d'origine et GeoTIFF calés.
+- Compatibilité déclarée avec QGIS 4.
+
+### Modifié
+- L'échelle et l'orientation de prise de vue sont lues dans les métadonnées :
+  les clichés ne sont plus placés à l'envers ni à une échelle devinée.
+- Comparaison avec l'ortho actuelle réécrite, avec contrôle de fiabilité : un
+  calage douteux est refusé et la position de l'IGN conservée.
+- Correction du relief revue (hauteur de vol ajustée sur le RGE ALTI).
+- Aperçu sur la carte sans télécharger le scan complet.
+
+### Supprimé
+- La dépendance facultative à OpenCV et son installation.
+
+### Corrigé
+- L'extension était déclarée incompatible par QGIS 4.
+
 ## [1.11.2] - 2026-08-15
 
 ### Corrigé
