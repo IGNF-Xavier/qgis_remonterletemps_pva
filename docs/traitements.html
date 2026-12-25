@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traitements et résultats</title>
+<link rel="icon" href="images/icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+<a class="brand" href="index.html"><img src="images/icon.svg" alt="">Remonter le Temps pour QGIS</a>
+<nav><a href="index.html">Accueil</a><a href="installation.html">Installation</a><a href="tutoriel.html">Tutoriel</a><a href="guide.html">Guide</a><a href="traitements.html" aria-current="page">Traitements</a><a href="https://github.com/IGNF-Xavier/qgis_remonterletemps_pva">GitHub</a></nav>
+</div></header>
+<main class="wrap">
+<h1>Traitements et résultats</h1>
+<p class="lead">Ce que l'extension fait subir à une photo ou à une carte, et la précision à en attendre.</p>
+
+<h2>Ce qui est traité, et ce qui ne l'est pas</h2>
+<table>
+<tr><th>Document</th><th>Traitement par l'extension</th></tr>
+<tr><td>Photo aérienne, scan d'origine</td><td>Aucun : le fichier diffusé par l'IGN.</td></tr>
+<tr><td>Photo aérienne, JPEG ou PNG</td><td>Réduction à la taille choisie et, si l'orientation est connue, rotation par quart de tour pour mettre le nord en haut. JPEG en qualité 90.</td></tr>
+<tr><td>Photo aérienne, GeoTIFF ou <em>Voir sur la carte</em></td><td>Rognage des bords du film, positionnement, puis selon le produit recalage et correction du relief.</td></tr>
+<tr><td>Carte ancienne</td><td>Aucun : le fichier d'origine est récupéré tel quel, sans recadrage ni géoréférencement.</td></tr>
+<tr><td>Mosaïques et cartes de l'onglet Comparer</td><td>Aucun : les images tuilées de l'IGN sont affichées telles qu'elles sont diffusées.</td></tr>
+</table>
+<p>Les teintes ne sont jamais retouchées : ni contraste, ni couleur, ni égalisation.</p>
+
+<h2>Les photos aériennes, étape par étape</h2>
+
+<h3>1. Lecture et rognage</h3>
+<p>Pour placer et recaler, l'extension lit une vue du scan réduite à 2 000 pixels de large, sans télécharger le fichier complet. Sur les clichés argentiques, elle retire le bord noir du film, les perforations et les cartouches (au plus 14 % par côté). Le fichier complet n'est téléchargé que pour fabriquer un GeoTIFF ou récupérer le scan d'origine.</p>
+
+<h3>2. Positionnement d'après les métadonnées de l'IGN</h3>
+<p>Le centre et l'orientation publiés placent la photo ; la taille du pixel au sol vient de l'échelle et du pas de numérisation, ou à défaut de l'emprise. Le résultat est en Lambert 93 en métropole, en UTM ailleurs. C'est le produit « positionnée par l'IGN », qui peut être décalé de plusieurs dizaines de mètres.</p>
+
+<h3>3. Recalage sur l'ortho actuelle</h3>
+<ul>
+<li>La photo est comparée à l'ortho d'aujourd'hui sur l'<strong>orientation des contours</strong> (routes, limites de parcelles, toits) et non sur les niveaux de gris : un champ clair devenu sombre ne gêne pas.</li>
+<li>Une recherche grossière essaie de petites variations de rotation et d'échelle, et les quatre quarts de tour si l'orientation est inconnue.</li>
+<li>La photo est ensuite découpée en vignettes, chacune cherchée autour de sa position, à ±60 m puis ±30 m.</li>
+<li>Un tri écarte les vignettes incohérentes, et une similitude (translation, rotation, échelle) est ajustée sur les autres. La photo n'est pas déformée.</li>
+</ul>
+<p>Le calage n'est retenu que si assez de vignettes concordent (au moins 8, et 20 % de celles essayées), si elles sont réparties sur l'image et si un contrôle sur la photo entière le confirme (ou, à défaut, si une large part des vignettes concorde). Sinon, la position de l'IGN est conservée et un message le dit.</p>
+
+<h3>4. Correction du relief (au choix)</h3>
+<p>Sur une photo, un point haut apparaît repoussé vers l'extérieur. L'extension lit les altitudes du RGE ALTI, estime la hauteur de vol qui explique le mieux les points concordants, puis replace chaque pixel. Il faut au moins 10 points ; à défaut, on obtient la photo recalée. Le modèle suppose une prise de vue verticale et ignore la distorsion de l'objectif : ce n'est pas une orthophotographie photogrammétrique, pour laquelle voir <a href="guide.html#pompei">Pompéi</a>.</p>
+
+<h3>5. Écriture</h3>
+<p>GeoTIFF compressé sans perte, fond transparent et pyramides, à la résolution choisie.</p>
+
+<h2>Résultats obtenus</h2>
+<p>Les écarts ci-dessous sont mesurés <strong>par rapport à l'ortho actuelle de l'IGN</strong>, et non par rapport à un levé de terrain.</p>
+
+<h3>Recalage : dix clichés d'essai</h3>
+<table>
+<tr><th>Calés (8)</th><td>Versailles 1952, Toulouse 1970, Grenoble 1945-1947, La Rochelle 1982, Vire 1945, Lyon 1971, Rouen 1972, Lyon 2008 (numérique).</td></tr>
+<tr><th>Refusés (2)</th><td>Beauce 1964 (grandes cultures) et Saint-Étienne 1969. La position de l'IGN est conservée.</td></tr>
+</table>
+<p>Pour vérifier que l'extension ne cale pas au hasard, sept photos ont aussi été confrontées à une ortho prise à environ 6 km de leur vrai emplacement : les sept ont été refusées.</p>
+<figure><a href="images/recalage-avant-apres.jpg"><img src="images/recalage-avant-apres.jpg" alt="Versailles 1952 à la position IGN puis après recalage" loading="lazy"></a><figcaption>Versailles, 1952. Dans chaque vue, la photo à gauche du trait et l'ortho actuelle à droite. À la position de l'IGN, la berge du bassin ne se raccorde pas ; après recalage, elle se raccorde (correction de 36 m et 3,3°, 34 vignettes concordantes sur 36).</figcaption></figure>
+
+<h3 id="relief">En relief : la colline de Fourvière, à Lyon</h3>
+<p>Cliché de 1971 au 1/8 033, 131 m de dénivelé sur l'emprise. L'image est comparée à l'ortho actuelle zone par zone.</p>
+<table>
+<tr><th>Écart à l'ortho actuelle</th><th>Position IGN</th><th>Recalée</th><th>Recalée et relief</th></tr>
+<tr><th>Médiane, toute l'image</th><td>103 m</td><td>2,2 m</td><td>1,5 m</td></tr>
+<tr><th>8 zones sur 10 sous</th><td>106 m</td><td>4,0 m</td><td>2,4 m</td></tr>
+<tr><th>Médiane, zones les plus hautes ou les plus basses</th><td>100 m</td><td>4,4 m</td><td>1,5 m</td></tr>
+<tr><th>Zones comparables trouvées</th><td>8</td><td>17</td><td>28</td></tr>
+</table>
+<p>Les « zones les plus hautes ou les plus basses » sont à 40 m ou plus de l'altitude moyenne. Ces chiffres ne portent que sur les zones où la comparaison aboutit. Sur des repères isolés au sommet, relevés à l'œil, il reste davantage :</p>
+<table>
+<tr><th>Repère au sommet</th><th>Recalée</th><th>Recalée et relief</th></tr>
+<tr><td>Kiosque octogonal</td><td>environ 15 m</td><td>environ 6 m</td></tr>
+<tr><td>Toit d'un bâtiment à cour, près de la basilique</td><td>environ 29 m</td><td>environ 13 m</td></tr>
+</table>
+<figure><a href="images/fourviere-quatre-vues.jpg"><img src="images/fourviere-quatre-vues.jpg" alt="La basilique de Fourvière à la position IGN, recalée, corrigée du relief et aujourd'hui" loading="lazy"></a><figcaption>La même emprise autour de la basilique ; la croix jaune est au même endroit dans les quatre vues. La position de l'IGN est décalée d'une centaine de mètres.</figcaption></figure>
+<figure><a href="images/fourviere-kiosque.jpg"><img src="images/fourviere-kiosque.jpg" alt="Le kiosque octogonal au nord de la basilique" loading="lazy"></a><figcaption>Le kiosque octogonal, en dessous de la croix : la correction du relief le rapproche de sa place actuelle. En haut à gauche, à la position de l'IGN, on est encore dans les bois.</figcaption></figure>
+<p class="note">Les bâtiments hauts restent penchés : la correction utilise le modèle du terrain, pas la hauteur des constructions. Pour un travail au mètre près en terrain accidenté, il faut une orthorectification photogrammétrique.</p>
+<p>Sur un second site en relief (Rouen 1972, 141 m de dénivelé), la médiane passe de 4,0 à 3,5 m avec la correction, et la part des zones à moins de 8 m de 78 à 92 %.</p>
+
+<h3>Temps de traitement</h3>
+<table>
+<tr><th><em>Voir sur la carte</em>, avec ajustement</th><td>12 à 17 s</td></tr>
+<tr><th>GeoTIFF recalé à 0,5 m</th><td>19 à 22 s</td></tr>
+<tr><th>JPEG</th><td>environ 1,5 s</td></tr>
+</table>
+<p>Ces durées dépendent de la connexion et de la machine.</p>
+
+<h2>Les cartes anciennes</h2>
+<p>L'extension ne les transforme pas. Dans l'onglet Comparer, la carte de 1950, l'état-major et Cassini sont superposés tels que l'IGN les diffuse : leur précision est celle du levé d'origine et du géoréférencement de l'IGN. Un écart visible avec une photo est normal, surtout avec la carte de Cassini.</p>
+</main>
+<footer><div class="wrap">Extension libre sous licence GPL-3.0. Données et fonds de carte © IGN, Géoplateforme.</div></footer>
+</body>
+</html>

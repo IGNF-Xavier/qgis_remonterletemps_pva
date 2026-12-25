@@ -3,6 +3,19 @@
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
 versionnement sémantique.
 
+## [2.1.0] - 2026-12-25
+
+### Ajouté
+- Onglet *Comparer* : rideau gauche/droite, rideau haut/bas, loupe et côte à
+  côte, comme sur Remonter le temps.
+- Mosaïques de photos de l'IGN de 1950-1965 à aujourd'hui et cartes (Plan IGN,
+  1950, état-major, Cassini) proposées à la comparaison.
+- Comparaison de n'importe quelle couche du projet, raster ou vecteur, et
+  option *Sélection du panneau Couches* qui suit les couches ou les groupes
+  sélectionnés.
+- Documentation : page *Traitements et résultats*, avec les écarts mesurés et
+  un exemple en relief à Fourvière.
+
 ## [2.0.0] - 2026-12-25
 
 Refonte complète de l'extension.

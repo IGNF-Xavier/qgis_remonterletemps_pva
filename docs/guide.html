@@ -10,7 +10,7 @@
 <body>
 <header><div class="wrap">
 <a class="brand" href="index.html"><img src="images/icon.svg" alt="">Remonter le Temps pour QGIS</a>
-<nav><a href="index.html">Accueil</a><a href="installation.html">Installation</a><a href="tutoriel.html">Tutoriel</a><a href="guide.html" aria-current="page">Guide</a><a href="https://github.com/IGNF-Xavier/qgis_remonterletemps_pva">GitHub</a></nav>
+<nav><a href="index.html">Accueil</a><a href="installation.html">Installation</a><a href="tutoriel.html">Tutoriel</a><a href="guide.html" aria-current="page">Guide</a><a href="traitements.html">Traitements</a><a href="https://github.com/IGNF-Xavier/qgis_remonterletemps_pva">GitHub</a></nav>
 </div></header>
 <main class="wrap">
 <h1>Guide d'utilisation</h1>
@@ -38,6 +38,26 @@
 </table>
 <p>Le sous-dossier <code>_cache/</code> évite de relire ce qui l'a déjà été ; il peut être supprimé.</p>
 
+<h2 id="comparer">Onglet Comparer</h2>
+<p>Deux époques sur la même carte, avec les affichages de Remonter le temps. Choisir un affichage et les deux côtés, puis <em>Comparer sur la carte</em>.</p>
+<table>
+<tr><th>Rideau gauche / droite</th><td>Une ligne verticale à faire glisser.</td></tr>
+<tr><th>Rideau haut / bas</th><td>Une ligne horizontale à faire glisser.</td></tr>
+<tr><th>Loupe</th><td>Un disque qui suit la souris et montre l'autre époque ; sa taille se règle. Il ne grossit pas l'image.</td></tr>
+<tr><th>Côte à côte</th><td>Le même endroit dans chaque moitié, avec un repère qui suit la souris.</td></tr>
+</table>
+<p>Pendant la comparaison, glisser la carte la déplace, la molette zoome et <em>Échap</em> arrête. Les couches du projet ne sont pas modifiées ; les couches vectorielles visibles qui ne sont pas comparées restent dessinées des deux côtés.</p>
+<h3>Ce que l'on peut comparer</h3>
+<ul>
+<li>Toute couche du projet, raster ou vecteur, dont les photos posées avec <em>Voir sur la carte</em>.</li>
+<li><em>Sélection du panneau Couches</em> : ce côté suit les couches ou les groupes sélectionnés dans le panneau, et change dès qu'on clique ailleurs.</li>
+<li>Les mosaïques de photos de l'IGN : aujourd'hui, 2021-2023, 2016-2020, 2011-2015, 2006-2010, 2000-2005, 1965-1980, 1950-1965.</li>
+<li>Les cartes : Plan IGN, carte de 1950, carte de l'état-major, carte de Cassini.</li>
+</ul>
+<p>Les mosaïques et les cartes s'affichent sans rien télécharger ni caler. Là où une couche ne couvre pas la zone, le libellé le signale.</p>
+<figure><a href="images/comparer-rideau-h.jpg"><img src="images/comparer-rideau-h.jpg" alt="Rideau haut bas à Versailles" loading="lazy"></a><figcaption>Rideau haut / bas : 1950-1965 au-dessus, aujourd'hui en dessous.</figcaption></figure>
+<figure><a href="images/comparer-cassini.jpg"><img src="images/comparer-cassini.jpg" alt="Carte de Cassini face à la photo de 1952" loading="lazy"></a><figcaption>La carte de Cassini à gauche, une photo de 1952 posée sur l'ortho à droite.</figcaption></figure>
+
 <h2>Comment la photo est calée</h2>
 <ol>
 <li>Elle est placée d'après le centre, l'échelle et l'orientation publiés par l'IGN.</li>
@@ -48,8 +68,9 @@
 
 <h3>Correction du relief</h3>
 <p>Elle demande assez de points d'appui et s'appuie sur un modèle simplifié de la prise de vue. Elle réduit les déformations en terrain accidenté, sans égaler une orthorectification photogrammétrique.</p>
+<p>Le détail des traitements et les écarts mesurés, dont un exemple sur la colline de Fourvière, sont sur la page <a href="traitements.html">Traitements et résultats</a>.</p>
 
-<h2>Aller plus loin avec Pompéi</h2>
+<h2 id="pompei">Aller plus loin avec Pompéi</h2>
 <p><a href="https://github.com/IGNF/Pompei">Pompéi</a> est la chaîne photogrammétrique de l'IGN (aérotriangulation, modèle de surface, mosaïque). Elle s'exécute à part, dans un conteneur Docker. L'export de l'extension produit, pour chaque mission, le fichier de sélection qu'attend son script de récupération des images, et la commande à lancer. Il faut au moins deux clichés qui se recouvrent.</p>
 
 <h2>Dépannage</h2>

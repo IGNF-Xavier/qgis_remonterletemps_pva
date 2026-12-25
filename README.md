@@ -25,6 +25,9 @@ clichés, les caler sur la carte et les télécharger, sans quitter QGIS.
   nord, emprise sur la carte et photos voisines (couples stéréoscopiques).
 - **Voir sur la carte** une photo calée sur l'ortho actuelle, sans télécharger
   le scan complet.
+- **Comparer** sur la carte : rideau gauche/droite ou haut/bas, loupe, côte à
+  côte, avec n'importe quelle couche du projet, les mosaïques IGN depuis 1950
+  et les cartes anciennes.
 - **Garder** des sélections rangées en dossiers, conservées d'une session à
   l'autre.
 - **Fabriquer** des fichiers : GeoTIFF calé, GeoTIFF corrigé du relief, GeoTIFF
@@ -62,6 +65,17 @@ python scripts/build_zip.py    # -> dist/remonter_le_temps-<version>.zip
 4. **Ajouter à la sélection**, puis ouvrir l'onglet *Sélection*.
 5. Choisir le produit, la taille du pixel et le dossier, puis **Fabriquer**.
 
+## Comparer
+
+Onglet *Comparer* : choisir un affichage (rideau gauche/droite, rideau haut/bas,
+loupe, côte à côte) et les deux côtés, puis *Comparer sur la carte*. Chaque
+côté peut recevoir une couche du projet (raster ou vecteur), les mosaïques de
+l'IGN (aujourd'hui jusqu'à 1950-1965), les cartes (Plan IGN, 1950, état-major,
+Cassini) ou la *Sélection du panneau Couches*, qui suit les couches et les
+groupes sélectionnés. Les couches du projet ne sont pas modifiées.
+
+![Rideau entre les photos de 1950-1965 et d'aujourd'hui](docs/images/comparer-rideau-v.jpg)
+
 ## Produits et fichiers
 
 | Produit | Fichier | Sous-dossier |
@@ -74,6 +88,10 @@ python scripts/build_zip.py    # -> dist/remonter_le_temps-<version>.zip
 | Export Pompéi | GeoJSON par mission et commandes | `pompei/` |
 
 ## Le calage, et ses limites
+
+Les traitements appliqués et les écarts mesurés, dont un exemple en relief sur
+la colline de Fourvière, sont détaillés dans
+[Traitements et résultats](https://ignf-xavier.github.io/qgis_remonterletemps_pva/traitements.html).
 
 La photo est d'abord placée d'après les métadonnées de l'IGN (centre, échelle,
 orientation), puis ajustée par comparaison avec l'ortho actuelle. Quand la
@@ -97,6 +115,7 @@ téléchargées telles quelles, sans géoréférencement.
 | Fichiers | `data.geopf.fr/telechargement` |
 | Recherche de lieu | service de géocodage, autocomplétion |
 | Ortho actuelle et relief | WMS `ORTHOIMAGERY.ORTHOPHOTOS` et RGE ALTI, WMTS pour le fond de carte |
+| Comparaison | WMTS des mosaïques de photos et des cartes historiques |
 
 ## Développement
 
@@ -106,6 +125,8 @@ remonter_le_temps/
 ├── dock.py              panneau, tâches, couches
 ├── search_panel.py      onglet Rechercher
 ├── selection_panel.py   onglet Sélection
+├── compare_panel.py     onglet Comparer
+├── compare.py           rideau, loupe, côte à côte
 ├── catalog.py           missions et documents
 ├── ign_api.py           services de la Géoplateforme
 ├── processing.py        produits

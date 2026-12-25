@@ -10,7 +10,7 @@
 <body>
 <header><div class="wrap">
 <a class="brand" href="index.html"><img src="images/icon.svg" alt="">Remonter le Temps pour QGIS</a>
-<nav><a href="index.html">Accueil</a><a href="installation.html">Installation</a><a href="tutoriel.html" aria-current="page">Tutoriel</a><a href="guide.html">Guide</a><a href="https://github.com/IGNF-Xavier/qgis_remonterletemps_pva">GitHub</a></nav>
+<nav><a href="index.html">Accueil</a><a href="installation.html">Installation</a><a href="tutoriel.html" aria-current="page">Tutoriel</a><a href="guide.html">Guide</a><a href="traitements.html">Traitements</a><a href="https://github.com/IGNF-Xavier/qgis_remonterletemps_pva">GitHub</a></nav>
 </div></header>
 <main class="wrap">
 <h1>Tutoriel : Versailles en 1952</h1>
@@ -31,19 +31,28 @@
 <figure><a href="images/carte-recalee.jpg"><img src="images/carte-recalee.jpg" alt="Photo de 1952 calée" loading="lazy"></a><figcaption>1952.</figcaption></figure><figure><a href="images/carte-aujourdhui.jpg"><img src="images/carte-aujourdhui.jpg" alt="Ortho actuelle" loading="lazy"></a><figcaption>Aujourd'hui.</figcaption></figure>
 </div>
 
-<h2>5. Constituer une sélection</h2>
+<h2>5. Comparer les époques</h2>
+<p>Ouvrir l'onglet <em>Comparer</em> : la photo que l'on vient de poser est proposée à gauche, l'ortho actuelle à droite. Toute autre couche du projet peut être choisie, ou la <em>Sélection du panneau Couches</em>. Cliquer sur <em>Comparer sur la carte</em> et faire glisser la ligne.</p>
+<p>Choisir ensuite <em>Photos 1950-1965</em> pour disposer d'une couverture continue, puis essayer les autres affichages.</p>
+<figure><a href="images/comparer-rideau-v.jpg"><img src="images/comparer-rideau-v.jpg" alt="Rideau gauche droite" loading="lazy"></a><figcaption>Rideau gauche / droite.</figcaption></figure>
+<div class="pair">
+<figure><a href="images/comparer-loupe.jpg"><img src="images/comparer-loupe.jpg" alt="Loupe" loading="lazy"></a><figcaption>La loupe suit la souris.</figcaption></figure><figure><a href="images/comparer-cote.jpg"><img src="images/comparer-cote.jpg" alt="Côte à côte" loading="lazy"></a><figcaption>Côte à côte : le repère rouge désigne le même point.</figcaption></figure>
+</div>
+<p><em>Arrêter la comparaison</em>, ou la touche <em>Échap</em>, rend la carte habituelle.</p>
+
+<h2>6. Constituer une sélection</h2>
 <p>Cliquer sur <em>Ajouter à la sélection</em>. <em>Photos voisines</em> liste ensuite les clichés de la même mission qui recouvrent celui-ci : ajouter le cliché 12. Une étoile marque les documents retenus.</p>
 <figure class="panel"><a href="images/voisines.png"><img src="images/voisines.png" alt="Photos voisines" loading="lazy"></a><figcaption>Les voisins du cliché 11.</figcaption></figure>
-<h2>6. Chercher ailleurs d'un clic</h2>
+<h2>7. Chercher ailleurs d'un clic</h2>
 <p>Activer <em>Pointer sur la carte</em> et cliquer : la recherche repart de ce point.</p>
 <figure><a href="images/pointer.jpg"><img src="images/pointer.jpg" alt="Recherche à partir d'un clic" loading="lazy"></a><figcaption>Nouveau centre de recherche choisi sur la carte.</figcaption></figure>
-<h2>7. Fabriquer les fichiers</h2>
+<h2>8. Fabriquer les fichiers</h2>
 <p>Dans l'onglet <em>Sélection</em>, garder le produit <em>Image calée sur l'ortho actuelle (GeoTIFF)</em> et un pixel de 0,5 m, choisir le dossier de sortie, puis <em>Fabriquer</em>. Le bouton <em>Annuler</em> arrête le traitement à tout moment.</p>
 <figure class="panel"><a href="images/selection.png"><img src="images/selection.png" alt="Onglet Sélection" loading="lazy"></a><figcaption>La sélection et les réglages de fabrication.</figcaption></figure>
-<h2>8. Exporter</h2>
+<h2>9. Exporter</h2>
 <p><em>Exporter les emprises</em> écrit un GeoPackage et l'ajoute au projet en contour. <em>Exporter pour Pompéi</em> prépare un fichier par mission et les commandes à lancer.</p>
 
-<h2>9. Les cartes anciennes</h2>
+<h2>10. Les cartes anciennes</h2>
 <p>De retour dans <em>Rechercher</em>, choisir <em>Cartes anciennes</em>, remettre les années à <em>début</em> et <em>2026</em>, puis relancer. Les feuilles de Cassini, d'état-major et des séries suivantes apparaissent avec leur aperçu.</p>
 <figure class="panel"><a href="images/cartes.png"><img src="images/cartes.png" alt="Cartes anciennes" loading="lazy"></a><figcaption>La feuille de Paris de la carte de Cassini.</figcaption></figure>
 </main>
