@@ -21,6 +21,8 @@ from qgis.core import (
     QgsProcessingParameterFolderDestination, QgsProcessingParameterNumber,
     QgsProcessingParameterPoint, QgsProcessingProvider, QgsVectorLayer,
     QgsWkbTypes, QgsProcessingOutputRasterLayer, QgsProcessingOutputString,
+    QgsFillSymbol, QgsProcessingOutputLayerDefinition, QgsProcessingUtils,
+    QgsSingleSymbolRenderer,
 )
 from qgis.PyQt.QtGui import QIcon
 
@@ -32,6 +34,10 @@ HELP_URL = "https://ignf-xavier.github.io/qgis_remonterletemps_pva/automatisatio
 
 WEB = "EPSG:3857"
 WGS = "EPSG:4326"
+
+# les emprises se superposent aux images : un contour, sans remplissage
+FOOTPRINT_STYLE = {"style": "no", "outline_color": "230,60,60",
+                   "outline_width": "0.5"}
 
 KINDS = [(u"Photos aériennes", "photos"), (u"Cartes anciennes", "cards")]
 
@@ -158,6 +164,19 @@ class _Base(QgsProcessingAlgorithm):
         return QIcon(os.path.join(PLUGIN_DIR, "icons", "rlt.svg"))
 
     INPUT = None            # nom de la couche d'entree, s'il y en a une
+    footprints = None       # couche d'emprises ecrite par ce traitement
+
+    def postProcessAlgorithm(self, context, feedback):
+        """Sans cela, QGIS remplit les emprises et elles cachent les images."""
+        if self.footprints and context.willLoadLayerOnCompletion(self.footprints):
+            # charge au besoin le fichier : c'est cette couche, avec son style,
+            # que le projet recevra
+            layer = QgsProcessingUtils.mapLayerFromString(self.footprints,
+                                                          context, True)
+            if layer is not None and layer.isValid():
+                layer.setRenderer(QgsSingleSymbolRenderer(
+                    QgsFillSymbol.createSimple(FOOTPRINT_STYLE)))
+        return {}
 
     def prepareAlgorithm(self, parameters, context, feedback):
         """
@@ -185,6 +204,7 @@ class _Base(QgsProcessingAlgorithm):
         for index, item in enumerate(items):
             sink.addFeature(_feature(item, distances[index] if distances else None),
                             QgsFeatureSink.Flag.FastInsert)
+        self.footprints = sink_id
         return sink_id
 
 
@@ -323,7 +343,7 @@ class ChooseAlgorithm(_Base):
             QgsProcessingParameterNumber.Type.Integer, 8, minValue=0))
         self.addParameter(QgsProcessingParameterFeatureSink(
             "CHOIX", u"Clichés choisis",
-            QgsProcessing.SourceType.TypeVectorPolygon))
+            QgsProcessing.SourceType.TypeVectorPolygon, optional=True))
         self.addOutput(QgsProcessingOutputNumber("NOMBRE", u"Nombre de clichés"))
 
     def read(self, source, context):
@@ -361,6 +381,13 @@ class ChooseAlgorithm(_Base):
             step = (len(rows) - 1) / float(max(1, maximum - 1))
             rows = [rows[int(round(i * step))] for i in range(maximum)]
 
+        wanted = parameters.get("CHOIX")
+        if isinstance(wanted, QgsProcessingOutputLayerDefinition):
+            wanted = wanted.sink.staticValue()
+        if not wanted:
+            # sortie laissee vide dans un modele (traitement par lot) : l'etape
+            # suivante en a quand meme besoin
+            parameters = dict(parameters, CHOIX=QgsProcessing.TEMPORARY_OUTPUT)
         sink, sink_id = self.parameterAsSink(
             parameters, "CHOIX", context, self.fields_in, self.wkb, self.crs)
         if sink is None:
@@ -370,6 +397,7 @@ class ChooseAlgorithm(_Base):
             item = _item(feature)
             feedback.pushInfo(u"%s — %s — %s" % (item.date, item.label(),
                                                  item.dataset))
+        self.footprints = sink_id
         return {"CHOIX": sink_id, "NOMBRE": len(rows)}
 
 

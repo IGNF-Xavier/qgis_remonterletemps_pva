@@ -179,12 +179,25 @@ def register(item, placement, cache_dir, rep):
         ign_api.fetch_ortho(grid.bounds(), placement.srs, grid.w, grid.h, tmp)
         os.replace(tmp, ref)
     rep.say(u"  recherche des correspondances…")
-    result = matching.match(
-        placement.src, placement.gcps, placement.centre,
-        georef.spatial_ref(placement.srs).ExportToWkt(), ref, grid,
-        placement.footprint, quarters=placement.quarters, feedback=rep.say,
-        is_canceled=rep.canceled, progress=rep.progress)
-    rep.check()
+    def attempt(quarters):
+        found = matching.match(
+            placement.src, placement.gcps, placement.centre,
+            georef.spatial_ref(placement.srs).ExportToWkt(), ref, grid,
+            placement.footprint, quarters=quarters, feedback=rep.say,
+            is_canceled=rep.canceled, progress=rep.progress)
+        rep.check()
+        return found
+
+    result = attempt(placement.quarters)
+    if not result.ok and placement.quarters == (0,):
+        # l'orientation fournie par l'IGN est parfois fausse d'un quart de tour
+        # ou d'un demi-tour : essayer les trois autres avant d'abandonner
+        rep.say(u"  nouvel essai en tournant le cliché d'un quart de tour…")
+        turned = attempt((1, 2, 3))
+        if turned.ok:
+            result = turned
+            rep.say(u"  orientation donnée par l'IGN corrigée de %d°"
+                    % ((90 * turned.quarter + 180) % 360 - 180))
     if result.ok:
         rep.say(u"  calage %s : correction de %.0f m, rotation %.1f°"
                 % (result.quality, result.shift, result.angle))

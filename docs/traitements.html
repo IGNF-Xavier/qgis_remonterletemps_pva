@@ -38,7 +38,7 @@
 <h3>3. Recalage sur l'ortho actuelle</h3>
 <ul>
 <li>La photo est comparée à l'ortho d'aujourd'hui sur l'<strong>orientation des contours</strong> (routes, limites de parcelles, toits) et non sur les niveaux de gris : un champ clair devenu sombre ne gêne pas.</li>
-<li>Une recherche grossière essaie de petites variations de rotation et d'échelle, et les quatre quarts de tour si l'orientation est inconnue.</li>
+<li>Une recherche grossière essaie de petites variations de rotation et d'échelle, et les quatre quarts de tour si l'orientation est inconnue. Si le calage échoue avec l'orientation publiée, il est retenté avec les trois autres : celle de l'IGN est parfois fausse d'un quart de tour ou d'un demi-tour.</li>
 <li>La photo est ensuite découpée en vignettes, chacune cherchée autour de sa position, à ±60 m puis ±30 m.</li>
 <li>Un tri écarte les vignettes incohérentes, et une similitude (translation, rotation, échelle) est ajustée sur les autres. La photo n'est pas déformée.</li>
 </ul>

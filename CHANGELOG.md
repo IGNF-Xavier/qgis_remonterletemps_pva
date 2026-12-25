@@ -3,6 +3,17 @@
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
 versionnement sémantique.
 
+## [2.2.1] - 2026-12-25
+
+### Corrigé
+- Les emprises produites par les traitements et le modèle sont dessinées en
+  contour : remplies, elles cachaient les images.
+- Certains clichés restaient tournés d'un quart de tour ou d'un demi-tour quand
+  l'orientation publiée par l'IGN était fausse. Le recalage essaie maintenant
+  les autres orientations avant d'abandonner.
+- Traitement par lot du modèle : la colonne *Emprises* peut rester vide.
+- Les paramètres du modèle sont dans l'ordre, à commencer par le lieu.
+
 ## [2.2.0] - 2026-12-25
 
 ### Ajouté

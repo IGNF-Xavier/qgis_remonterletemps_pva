@@ -119,8 +119,11 @@ output.setChildId("choix")
 output.setChildOutputName("CHOIX")
 output.setPosition(QPointF(800, 360))
 output.setDescription(u"Emprises")
+output.setMandatory(False)      # en lot, la colonne peut rester vide
 model.childAlgorithm("choix").setModelOutputs({output.name(): output})
 model.updateDestinationParameters()
+# sans cela QGIS range les parametres par ordre alphabetique
+model.setParameterOrder([definition.name() for definition, _ in inputs])
 
 model.setHelpContent({
     "ALG_DESC": u"Cherche les photos aériennes de l'IGN autour d'un lieu, garde "

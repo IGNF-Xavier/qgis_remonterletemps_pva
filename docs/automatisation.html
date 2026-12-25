@@ -39,13 +39,13 @@
 <tr><td>Dossier de sortie</td><td></td><td>Les images calées vont dans le sous-dossier <code>calages</code>.</td></tr>
 </table>
 <p>En sortie : la couche des emprises des clichés choisis et, pour les images géoréférencées, les images chargées dans le projet. Un cliché dont le recalage n'est pas fiable reste à la position de l'IGN, et le journal le dit.</p>
-<p>Exemple mesuré sur la colline de Fourvière, avec un rayon de 100 m et 3 clichés : 146 photos trouvées, celles de 1945, 1966 et 1990 retenues, deux recalées et une laissée à la position de l'IGN, en un peu plus de deux minutes.</p>
+<p>Exemple mesuré sur la colline de Fourvière, avec un rayon de 100 m et 3 clichés : 146 photos trouvées, celles de 1945, 1966 et 1990 retenues et toutes les trois recalées, en deux minutes et demie environ.</p>
 
 <p><a class="button" href="https://raw.githubusercontent.com/IGNF-Xavier/qgis_remonterletemps_pva/main/remonter_le_temps/models/un_lieu_a_travers_le_temps.model3" download>Télécharger le fichier .model3</a></p>
 <p>Le modèle est déjà livré avec l'extension. Le fichier sert à en faire votre propre version : ouvrez-le dans le modeleur (<em>Traitement ▸ Modeleur graphique ▸ Ouvrir</em>), modifiez-le, puis enregistrez-le sous un autre nom. Il a besoin de l'extension activée pour fonctionner.</p>
 
 <h3>En traitement par lot</h3>
-<p>Clic droit sur le modèle, <em>Exécuter comme processus de lot</em> : une ligne par lieu, avec un dossier de sortie différent par ligne.</p>
+<p>Clic droit sur le modèle, <em>Exécuter comme processus de lot</em> : une ligne par lieu, avec un dossier de sortie différent par ligne. La colonne <em>Emprises</em> peut rester vide.</p>
 
 <h2 id="ligne">En ligne de commande</h2>
 <p><code>qgis_process</code>, livré avec QGIS, exécute le modèle sans ouvrir de fenêtre. Activez l'extension une fois, puis lancez le modèle par le chemin de son fichier. Sous Windows, depuis le <em>Shell OSGeo4W</em> :</p>
