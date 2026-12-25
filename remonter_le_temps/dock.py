@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Panneau du plugin : les deux onglets, les taches de fond, l'avancement et ce
+Panneau du plugin : les onglets, les taches de fond, l'avancement et ce
 qui est dessine sur la carte.
 """
 
@@ -19,6 +19,7 @@ from qgis.PyQt.QtWidgets import (QDockWidget, QHBoxLayout, QLabel,
                                  QToolButton, QVBoxLayout, QWidget)
 
 from . import processing
+from .compare_panel import ComparePanel
 from .compat import (CRITICAL, ICON_CIRCLE, LINE_GEOMETRY, POINT_GEOMETRY,
                      POLYGON_GEOMETRY, SUCCESS, WARNING)
 from .search_panel import SearchPanel
@@ -65,6 +66,8 @@ class RltDock(QDockWidget):
         self.selection = SelectionPanel(self)
         self.tabs.addTab(self.search, u"Rechercher")
         self.tabs.addTab(self.selection, u"Sélection")
+        self.compare = ComparePanel(self)
+        self.tabs.addTab(self.compare, u"Comparer")
         self.tabs.currentChanged.connect(self._tab_changed)
         layout.addWidget(self.tabs, 1)
 
@@ -103,7 +106,9 @@ class RltDock(QDockWidget):
     def _tab_changed(self, _index):
         if self.tabs.currentWidget() is self.selection:
             self.selection.reload_folders()
-        else:
+        elif self.tabs.currentWidget() is self.compare:
+            self.compare.reload_layers()
+        elif self.tabs.currentWidget() is self.search:
             self.highlight(self.search.selected_items()[:60])
 
     def selection_counted(self):
@@ -460,6 +465,7 @@ class RltDock(QDockWidget):
         if self._thumb_task is not None:
             self._thumb_queue = []
             self._thumb_task.cancel()
+        self.compare.cleanup()
         self.search.cleanup()
         canvas = self.iface.mapCanvas()
         try:
@@ -469,12 +475,19 @@ class RltDock(QDockWidget):
         for band in (self.area_band, self.centre_band, self.foot_band):
             canvas.scene().removeItem(band)
 
-    def hideEvent(self, event):
+    def set_drawings_visible(self, visible):
+        """Zone, centres et emprises : masques pendant une comparaison."""
         for band in (self.area_band, self.centre_band, self.foot_band):
-            band.hide()
+            band.setVisible(visible)
+
+    def hideEvent(self, event):
+        # panneau ferme : plus moyen d'arreter la comparaison, on l'arrete
+        if self.isHidden() and hasattr(self, "compare"):
+            self.compare.stop()
+        self.set_drawings_visible(False)
         super().hideEvent(event)
 
     def showEvent(self, event):
-        for band in (self.area_band, self.centre_band, self.foot_band):
-            band.show()
+        compare = getattr(self, "compare", None)
+        self.set_drawings_visible(compare is None or not compare.comparison.active)
         super().showEvent(event)
