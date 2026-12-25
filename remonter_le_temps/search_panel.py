@@ -14,7 +14,7 @@ from qgis.PyQt.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox,
                                  QTreeWidget, QTreeWidgetItem, QVBoxLayout,
                                  QWidget)
 
-from . import ign_api
+from . import bridge, catalog, ign_api, toolbox
 from .catalog import CARD, PHOTO
 from .tasks import WorkTask
 
@@ -358,16 +358,15 @@ class SearchPanel(QWidget):
         if year_min and year_max and year_min > year_max:
             self.dock.warn(u"La période est vide : la première année dépasse la dernière.")
             return
-        function = ign_api.search_cards if kind == CARD else ign_api.search_photos
-
-        def work(rep):
-            return function(ring, year_min, year_max, rep.canceled)
+        lon, lat = self.centre
+        radius = int(round(self.radius.value() * 1000.0))
 
         def done(result, error, canceled):
             if error:
                 self.dock.warn(error)
             if result is None:
                 return
+            result = catalog.collections_from(result.items("DOCUMENTS"))
             self.collections = result
             self.filters.setVisible(kind == PHOTO)
             self._fill_tree()
@@ -381,7 +380,11 @@ class SearchPanel(QWidget):
                 self.dock.status(u"%d %s dans %d %s." % (count, noun, len(result), groups))
 
         self.dock.zoom_ring_if_far(ring)
-        self.dock.run(u"Recherche dans le catalogue IGN", work, done)
+        self.dock.run_algorithm(
+            u"Recherche dans le catalogue IGN", "rechercher",
+            {"LIEU": "%.8f,%.8f [EPSG:4326]" % (lon, lat), "RAYON": radius,
+             "ANNEE_DEBUT": year_min or 0, "ANNEE_FIN": year_max or 0,
+             "TYPE": 1 if kind == CARD else 0, "DOCUMENTS": bridge.TEMPORARY}, done)
 
     def _visible_collections(self):
         if self.kind.currentData() == CARD:
@@ -557,6 +560,7 @@ class SearchPanel(QWidget):
                 self.dock.warn(error)
             if result is None:
                 return
+            result = catalog.collections_from(result.items("DOCUMENTS"))
             if not result:
                 self.dock.status(u"Aucun cliché voisin dans cette mission.")
                 return
@@ -569,8 +573,10 @@ class SearchPanel(QWidget):
             self.tree.scrollToItem(node)
             self.dock.status(u"%d clichés recouvrent le %s." % (len(col.items), item.label().lower()))
 
-        self.dock.run(u"Recherche des photos voisines",
-                      lambda rep: ign_api.neighbours(item, rep.canceled), done)
+        self.dock.run_algorithm(
+            u"Recherche des photos voisines", "voisins",
+            {"DOCUMENT": toolbox.documents_layer([item]),
+             "DOCUMENTS": bridge.TEMPORARY}, done)
 
     def open_site(self):
         item = self.current

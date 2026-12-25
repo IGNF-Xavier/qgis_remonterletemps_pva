@@ -13,7 +13,7 @@ from qgis.PyQt.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox,
                                  QPushButton, QToolButton, QVBoxLayout,
                                  QWidget)
 
-from . import processing, store
+from . import processing, store, toolbox
 from .search_panel import french_date, north_up
 
 ROLE = Qt.ItemDataRole.UserRole
@@ -305,20 +305,35 @@ class SelectionPanel(QWidget):
             u"GeoPackage (*.gpkg)")
         if not path:
             return
-        try:
-            store.export_geopackage(self.chosen_items(), path)
-        except RuntimeError as exc:
-            self.dock.warn(u"Export impossible : %s" % exc)
-            return
-        path = os.path.normpath(path)
-        self.dock.add_vector(path, u"Sélection IGN")
-        self.dock.status(u"Emprises exportées : %s" % path)
+        def done(result, error, canceled):
+            if error:
+                self.dock.warn(error)
+            if result is None:
+                return
+            written = os.path.normpath(result["FICHIER"])
+            self.dock.add_vector(written, u"Sélection IGN")
+            self.dock.status(u"Emprises exportées : %s" % written)
+
+        self.dock.run_algorithm(
+            u"Export des emprises", "emprises",
+            {"DOCUMENTS": toolbox.documents_layer(self.chosen_items()),
+             "FICHIER": path}, done)
 
     def export_pompei(self):
         folder = self._ready_outdir()
         if folder is None:
             return
         target = os.path.join(folder, "pompei")
-        missions = store.export_pompei(self.chosen_items(), target)
-        self.dock.status(u"Pompéi : %d mission(s) exportée(s) dans %s" % (len(missions), target))
-        QDesktopServices.openUrl(QUrl.fromLocalFile(target))
+        def done(result, error, canceled):
+            if error:
+                self.dock.warn(error)
+            if result is None:
+                return
+            self.dock.status(u"Pompéi : %d mission(s) exportée(s) dans %s"
+                             % (result["MISSIONS"], target))
+            QDesktopServices.openUrl(QUrl.fromLocalFile(target))
+
+        self.dock.run_algorithm(
+            u"Préparation du chantier Pompéi", "pompei",
+            {"DOCUMENTS": toolbox.documents_layer(self.chosen_items()),
+             "DOSSIER": target}, done)

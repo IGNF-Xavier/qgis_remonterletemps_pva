@@ -1,0 +1,526 @@
+<!DOCTYPE model>
+<Option type="Map">
+  <Option name="children" type="Map">
+    <Option name="choix" type="Map">
+      <Option name="active" type="bool" value="true"/>
+      <Option name="alg_config"/>
+      <Option name="alg_id" type="QString" value="rlt:choisir"/>
+      <Option name="color" type="QString" value=""/>
+      <Option name="comment" type="Map">
+        <Option name="color" type="QString" value=""/>
+        <Option name="component_description" type="QString" value="Le cliché le mieux centré de chaque période."/>
+        <Option name="component_height" type="double" value="60"/>
+        <Option name="component_pos_x" type="double" value="800"/>
+        <Option name="component_pos_y" type="double" value="290"/>
+        <Option name="component_width" type="double" value="100"/>
+        <Option name="outputs_collapsed" type="bool" value="true"/>
+        <Option name="parameters_collapsed" type="bool" value="true"/>
+      </Option>
+      <Option name="component_description" type="QString" value="2. Choisir les clichés"/>
+      <Option name="component_height" type="double" value="30"/>
+      <Option name="component_pos_x" type="double" value="520"/>
+      <Option name="component_pos_y" type="double" value="290"/>
+      <Option name="component_width" type="double" value="200"/>
+      <Option name="dependencies"/>
+      <Option name="id" type="QString" value="choix"/>
+      <Option name="outputs" type="Map">
+        <Option name="EMPRISES" type="Map">
+          <Option name="child_id" type="QString" value="choix"/>
+          <Option name="color" type="QString" value=""/>
+          <Option name="comment" type="Map">
+            <Option name="color" type="QString" value=""/>
+            <Option name="component_description" type="QString" value=""/>
+            <Option name="component_height" type="double" value="60"/>
+            <Option name="component_pos_x" type="double" value="0"/>
+            <Option name="component_pos_y" type="double" value="0"/>
+            <Option name="component_width" type="double" value="100"/>
+            <Option name="outputs_collapsed" type="bool" value="true"/>
+            <Option name="parameters_collapsed" type="bool" value="true"/>
+          </Option>
+          <Option name="component_description" type="QString" value="Emprises"/>
+          <Option name="component_height" type="double" value="30"/>
+          <Option name="component_pos_x" type="double" value="800"/>
+          <Option name="component_pos_y" type="double" value="360"/>
+          <Option name="component_width" type="double" value="200"/>
+          <Option name="default_value" type="invalid"/>
+          <Option name="mandatory" type="bool" value="false"/>
+          <Option name="name" type="QString" value="EMPRISES"/>
+          <Option name="output_name" type="QString" value="CHOIX"/>
+          <Option name="outputs_collapsed" type="bool" value="true"/>
+          <Option name="parameters_collapsed" type="bool" value="true"/>
+        </Option>
+      </Option>
+      <Option name="outputs_collapsed" type="bool" value="true"/>
+      <Option name="parameters_collapsed" type="bool" value="true"/>
+      <Option name="params" type="Map">
+        <Option name="DOCUMENTS" type="List">
+          <Option type="Map">
+            <Option name="child_id" type="QString" value="recherche"/>
+            <Option name="output_name" type="QString" value="DOCUMENTS"/>
+            <Option name="source" type="int" value="1"/>
+          </Option>
+        </Option>
+        <Option name="GROUPE" type="List">
+          <Option type="Map">
+            <Option name="parameter_name" type="QString" value="GROUPE"/>
+            <Option name="source" type="int" value="0"/>
+          </Option>
+        </Option>
+        <Option name="MAXIMUM" type="List">
+          <Option type="Map">
+            <Option name="parameter_name" type="QString" value="MAXIMUM"/>
+            <Option name="source" type="int" value="0"/>
+          </Option>
+        </Option>
+      </Option>
+    </Option>
+    <Option name="production" type="Map">
+      <Option name="active" type="bool" value="true"/>
+      <Option name="alg_config"/>
+      <Option name="alg_id" type="QString" value="rlt:produire"/>
+      <Option name="color" type="QString" value=""/>
+      <Option name="comment" type="Map">
+        <Option name="color" type="QString" value=""/>
+        <Option name="component_description" type="QString" value="Calage sur l'ortho et ajout au projet."/>
+        <Option name="component_height" type="double" value="60"/>
+        <Option name="component_pos_x" type="double" value="800"/>
+        <Option name="component_pos_y" type="double" value="450"/>
+        <Option name="component_width" type="double" value="100"/>
+        <Option name="outputs_collapsed" type="bool" value="true"/>
+        <Option name="parameters_collapsed" type="bool" value="true"/>
+      </Option>
+      <Option name="component_description" type="QString" value="3. Télécharger et caler"/>
+      <Option name="component_height" type="double" value="30"/>
+      <Option name="component_pos_x" type="double" value="520"/>
+      <Option name="component_pos_y" type="double" value="450"/>
+      <Option name="component_width" type="double" value="200"/>
+      <Option name="dependencies"/>
+      <Option name="id" type="QString" value="production"/>
+      <Option name="outputs"/>
+      <Option name="outputs_collapsed" type="bool" value="true"/>
+      <Option name="parameters_collapsed" type="bool" value="true"/>
+      <Option name="params" type="Map">
+        <Option name="CHARGER" type="List">
+          <Option type="Map">
+            <Option name="source" type="int" value="2"/>
+            <Option name="static_value" type="bool" value="true"/>
+          </Option>
+        </Option>
+        <Option name="DOCUMENTS" type="List">
+          <Option type="Map">
+            <Option name="child_id" type="QString" value="choix"/>
+            <Option name="output_name" type="QString" value="CHOIX"/>
+            <Option name="source" type="int" value="1"/>
+          </Option>
+        </Option>
+        <Option name="DOSSIER" type="List">
+          <Option type="Map">
+            <Option name="parameter_name" type="QString" value="DOSSIER"/>
+            <Option name="source" type="int" value="0"/>
+          </Option>
+        </Option>
+        <Option name="GARDER_SCAN" type="List">
+          <Option type="Map">
+            <Option name="source" type="int" value="2"/>
+            <Option name="static_value" type="bool" value="false"/>
+          </Option>
+        </Option>
+        <Option name="GRAND_COTE" type="List">
+          <Option type="Map">
+            <Option name="source" type="int" value="2"/>
+            <Option name="static_value" type="int" value="4000"/>
+          </Option>
+        </Option>
+        <Option name="PIXEL" type="List">
+          <Option type="Map">
+            <Option name="source" type="int" value="2"/>
+            <Option name="static_value" type="double" value="0"/>
+          </Option>
+        </Option>
+        <Option name="PRODUIT" type="List">
+          <Option type="Map">
+            <Option name="parameter_name" type="QString" value="PRODUIT"/>
+            <Option name="source" type="int" value="0"/>
+          </Option>
+        </Option>
+      </Option>
+    </Option>
+    <Option name="recherche" type="Map">
+      <Option name="active" type="bool" value="true"/>
+      <Option name="alg_config"/>
+      <Option name="alg_id" type="QString" value="rlt:rechercher"/>
+      <Option name="color" type="QString" value=""/>
+      <Option name="comment" type="Map">
+        <Option name="color" type="QString" value=""/>
+        <Option name="component_description" type="QString" value="Toutes les photos aériennes qui touchent le cercle."/>
+        <Option name="component_height" type="double" value="60"/>
+        <Option name="component_pos_x" type="double" value="800"/>
+        <Option name="component_pos_y" type="double" value="130"/>
+        <Option name="component_width" type="double" value="100"/>
+        <Option name="outputs_collapsed" type="bool" value="true"/>
+        <Option name="parameters_collapsed" type="bool" value="true"/>
+      </Option>
+      <Option name="component_description" type="QString" value="1. Rechercher les photos"/>
+      <Option name="component_height" type="double" value="30"/>
+      <Option name="component_pos_x" type="double" value="520"/>
+      <Option name="component_pos_y" type="double" value="130"/>
+      <Option name="component_width" type="double" value="200"/>
+      <Option name="dependencies"/>
+      <Option name="id" type="QString" value="recherche"/>
+      <Option name="outputs"/>
+      <Option name="outputs_collapsed" type="bool" value="true"/>
+      <Option name="parameters_collapsed" type="bool" value="true"/>
+      <Option name="params" type="Map">
+        <Option name="ANNEE_DEBUT" type="List">
+          <Option type="Map">
+            <Option name="parameter_name" type="QString" value="ANNEE_DEBUT"/>
+            <Option name="source" type="int" value="0"/>
+          </Option>
+        </Option>
+        <Option name="ANNEE_FIN" type="List">
+          <Option type="Map">
+            <Option name="parameter_name" type="QString" value="ANNEE_FIN"/>
+            <Option name="source" type="int" value="0"/>
+          </Option>
+        </Option>
+        <Option name="LIEU" type="List">
+          <Option type="Map">
+            <Option name="parameter_name" type="QString" value="LIEU"/>
+            <Option name="source" type="int" value="0"/>
+          </Option>
+        </Option>
+        <Option name="RAYON" type="List">
+          <Option type="Map">
+            <Option name="parameter_name" type="QString" value="RAYON"/>
+            <Option name="source" type="int" value="0"/>
+          </Option>
+        </Option>
+        <Option name="TYPE" type="List">
+          <Option type="Map">
+            <Option name="source" type="int" value="2"/>
+            <Option name="static_value" type="int" value="0"/>
+          </Option>
+        </Option>
+      </Option>
+    </Option>
+  </Option>
+  <Option name="designerParameterValues"/>
+  <Option name="groupBoxes"/>
+  <Option name="help" type="Map">
+    <Option name="ALG_CREATOR" type="QString" value="Xavier Thauvin"/>
+    <Option name="ALG_DESC" type="QString" value="Cherche les photos aériennes de l'IGN autour d'un lieu, garde un cliché par période, puis les télécharge et les cale sur l'ortho actuelle. Le projet reçoit les emprises et les images, de quoi comparer les époques."/>
+    <Option name="ALG_VERSION" type="QString" value="1.0"/>
+    <Option name="HELP_URL" type="QString" value="https://ignf-xavier.github.io/qgis_remonterletemps_pva/automatisation.html"/>
+    <Option name="SHORT_DESC" type="QString" value="Une série de photos anciennes calées pour un lieu."/>
+  </Option>
+  <Option name="internal_version" type="QString" value="Version2"/>
+  <Option name="modelVariables"/>
+  <Option name="model_group" type="QString" value="Automatisation"/>
+  <Option name="model_name" type="QString" value="Un lieu à travers le temps"/>
+  <Option name="outputGroup" type="QString" value=""/>
+  <Option name="outputOrder"/>
+  <Option name="parameterDefinitions" type="Map">
+    <Option name="ANNEE_DEBUT" type="Map">
+      <Option name="data_type" type="int" value="0"/>
+      <Option name="default" type="int" value="1945"/>
+      <Option name="defaultGui" type="invalid"/>
+      <Option name="description" type="QString" value="Année de début"/>
+      <Option name="flags" type="int" value="0"/>
+      <Option name="help" type="QString" value="Première année cherchée (0 = sans limite)."/>
+      <Option name="max" type="double" value="2100"/>
+      <Option name="metadata"/>
+      <Option name="min" type="double" value="0"/>
+      <Option name="name" type="QString" value="ANNEE_DEBUT"/>
+      <Option name="parameter_type" type="QString" value="number"/>
+    </Option>
+    <Option name="ANNEE_FIN" type="Map">
+      <Option name="data_type" type="int" value="0"/>
+      <Option name="default" type="int" value="2000"/>
+      <Option name="defaultGui" type="invalid"/>
+      <Option name="description" type="QString" value="Année de fin"/>
+      <Option name="flags" type="int" value="0"/>
+      <Option name="help" type="QString" value="Dernière année cherchée (0 = sans limite)."/>
+      <Option name="max" type="double" value="2100"/>
+      <Option name="metadata"/>
+      <Option name="min" type="double" value="0"/>
+      <Option name="name" type="QString" value="ANNEE_FIN"/>
+      <Option name="parameter_type" type="QString" value="number"/>
+    </Option>
+    <Option name="DOSSIER" type="Map">
+      <Option name="behavior" type="int" value="1"/>
+      <Option name="default" type="invalid"/>
+      <Option name="defaultGui" type="invalid"/>
+      <Option name="description" type="QString" value="Dossier de sortie"/>
+      <Option name="extension" type="QString" value=""/>
+      <Option name="filefilter" type="QString" value="All files (*.*)"/>
+      <Option name="flags" type="int" value="0"/>
+      <Option name="help" type="QString" value="Les images calées sont écrites dans son sous-dossier « calages »."/>
+      <Option name="metadata"/>
+      <Option name="name" type="QString" value="DOSSIER"/>
+      <Option name="parameter_type" type="QString" value="file"/>
+    </Option>
+    <Option name="GROUPE" type="Map">
+      <Option name="allow_multiple" type="bool" value="false"/>
+      <Option name="default" type="int" value="0"/>
+      <Option name="defaultGui" type="invalid"/>
+      <Option name="description" type="QString" value="Clichés à garder"/>
+      <Option name="flags" type="int" value="0"/>
+      <Option name="help" type="QString" value="Un cliché par décennie, par année, par mission, ou tous."/>
+      <Option name="metadata"/>
+      <Option name="name" type="QString" value="GROUPE"/>
+      <Option name="options" type="StringList">
+        <Option type="QString" value="Un cliché par décennie"/>
+        <Option type="QString" value="Un cliché par année"/>
+        <Option type="QString" value="Un cliché par mission"/>
+        <Option type="QString" value="Tous les clichés"/>
+      </Option>
+      <Option name="parameter_type" type="QString" value="enum"/>
+      <Option name="uses_static_strings" type="bool" value="false"/>
+    </Option>
+    <Option name="LIEU" type="Map">
+      <Option name="default" type="invalid"/>
+      <Option name="defaultGui" type="invalid"/>
+      <Option name="description" type="QString" value="Lieu"/>
+      <Option name="flags" type="int" value="0"/>
+      <Option name="help" type="QString" value="Le point autour duquel chercher : cliquez sur la carte."/>
+      <Option name="metadata"/>
+      <Option name="name" type="QString" value="LIEU"/>
+      <Option name="parameter_type" type="QString" value="point"/>
+    </Option>
+    <Option name="MAXIMUM" type="Map">
+      <Option name="data_type" type="int" value="0"/>
+      <Option name="default" type="int" value="6"/>
+      <Option name="defaultGui" type="invalid"/>
+      <Option name="description" type="QString" value="Nombre maximal de clichés"/>
+      <Option name="flags" type="int" value="0"/>
+      <Option name="help" type="QString" value="Limite le temps de traitement et la place disque (0 = sans limite)."/>
+      <Option name="max" type="double" value="1.7976931348623157e+308"/>
+      <Option name="metadata"/>
+      <Option name="min" type="double" value="0"/>
+      <Option name="name" type="QString" value="MAXIMUM"/>
+      <Option name="parameter_type" type="QString" value="number"/>
+    </Option>
+    <Option name="PRODUIT" type="Map">
+      <Option name="allow_multiple" type="bool" value="false"/>
+      <Option name="default" type="int" value="0"/>
+      <Option name="defaultGui" type="invalid"/>
+      <Option name="description" type="QString" value="Fichier à fabriquer"/>
+      <Option name="flags" type="int" value="0"/>
+      <Option name="help" type="QString" value="Image calée sur l'ortho, corrigée du relief, JPEG, PNG ou scan."/>
+      <Option name="metadata"/>
+      <Option name="name" type="QString" value="PRODUIT"/>
+      <Option name="options" type="StringList">
+        <Option type="QString" value="Image calée sur l'ortho actuelle (GeoTIFF)"/>
+        <Option type="QString" value="Image calée et corrigée du relief (GeoTIFF)"/>
+        <Option type="QString" value="Image positionnée par l'IGN, sans recalage (GeoTIFF)"/>
+        <Option type="QString" value="Image JPEG"/>
+        <Option type="QString" value="Image PNG"/>
+        <Option type="QString" value="Scan d'origine"/>
+      </Option>
+      <Option name="parameter_type" type="QString" value="enum"/>
+      <Option name="uses_static_strings" type="bool" value="false"/>
+    </Option>
+    <Option name="RAYON" type="Map">
+      <Option name="data_type" type="int" value="0"/>
+      <Option name="default" type="int" value="300"/>
+      <Option name="defaultGui" type="invalid"/>
+      <Option name="description" type="QString" value="Rayon (m)"/>
+      <Option name="flags" type="int" value="0"/>
+      <Option name="help" type="QString" value="Rayon de recherche autour du lieu."/>
+      <Option name="max" type="double" value="20000"/>
+      <Option name="metadata"/>
+      <Option name="min" type="double" value="10"/>
+      <Option name="name" type="QString" value="RAYON"/>
+      <Option name="parameter_type" type="QString" value="number"/>
+    </Option>
+    <Option name="emprises" type="Map">
+      <Option name="create_by_default" type="bool" value="true"/>
+      <Option name="data_type" type="int" value="2"/>
+      <Option name="default" type="invalid"/>
+      <Option name="defaultGui" type="invalid"/>
+      <Option name="description" type="QString" value="Emprises"/>
+      <Option name="flags" type="int" value="0"/>
+      <Option name="help" type="QString" value=""/>
+      <Option name="metadata" type="Map">
+        <Option name="_modelChildId" type="QString" value="choix"/>
+        <Option name="_modelChildOutputName" type="QString" value="EMPRISES"/>
+        <Option name="_modelChildProvider" type="QString" value="rlt"/>
+      </Option>
+      <Option name="name" type="QString" value="emprises"/>
+      <Option name="parameter_type" type="QString" value="sink"/>
+      <Option name="supports_append" type="bool" value="false"/>
+      <Option name="supports_non_file_outputs" type="bool" value="true"/>
+    </Option>
+  </Option>
+  <Option name="parameterOrder"/>
+  <Option name="parameters" type="Map">
+    <Option name="ANNEE_DEBUT" type="Map">
+      <Option name="color" type="QString" value=""/>
+      <Option name="comment" type="Map">
+        <Option name="color" type="QString" value=""/>
+        <Option name="component_description" type="QString" value=""/>
+        <Option name="component_height" type="double" value="60"/>
+        <Option name="component_pos_x" type="double" value="0"/>
+        <Option name="component_pos_y" type="double" value="0"/>
+        <Option name="component_width" type="double" value="100"/>
+        <Option name="outputs_collapsed" type="bool" value="true"/>
+        <Option name="parameters_collapsed" type="bool" value="true"/>
+      </Option>
+      <Option name="component_description" type="QString" value="ANNEE_DEBUT"/>
+      <Option name="component_height" type="double" value="30"/>
+      <Option name="component_pos_x" type="double" value="130"/>
+      <Option name="component_pos_y" type="double" value="210"/>
+      <Option name="component_width" type="double" value="200"/>
+      <Option name="name" type="QString" value="ANNEE_DEBUT"/>
+      <Option name="outputs_collapsed" type="bool" value="true"/>
+      <Option name="parameters_collapsed" type="bool" value="true"/>
+    </Option>
+    <Option name="ANNEE_FIN" type="Map">
+      <Option name="color" type="QString" value=""/>
+      <Option name="comment" type="Map">
+        <Option name="color" type="QString" value=""/>
+        <Option name="component_description" type="QString" value=""/>
+        <Option name="component_height" type="double" value="60"/>
+        <Option name="component_pos_x" type="double" value="0"/>
+        <Option name="component_pos_y" type="double" value="0"/>
+        <Option name="component_width" type="double" value="100"/>
+        <Option name="outputs_collapsed" type="bool" value="true"/>
+        <Option name="parameters_collapsed" type="bool" value="true"/>
+      </Option>
+      <Option name="component_description" type="QString" value="ANNEE_FIN"/>
+      <Option name="component_height" type="double" value="30"/>
+      <Option name="component_pos_x" type="double" value="130"/>
+      <Option name="component_pos_y" type="double" value="285"/>
+      <Option name="component_width" type="double" value="200"/>
+      <Option name="name" type="QString" value="ANNEE_FIN"/>
+      <Option name="outputs_collapsed" type="bool" value="true"/>
+      <Option name="parameters_collapsed" type="bool" value="true"/>
+    </Option>
+    <Option name="DOSSIER" type="Map">
+      <Option name="color" type="QString" value=""/>
+      <Option name="comment" type="Map">
+        <Option name="color" type="QString" value=""/>
+        <Option name="component_description" type="QString" value=""/>
+        <Option name="component_height" type="double" value="60"/>
+        <Option name="component_pos_x" type="double" value="0"/>
+        <Option name="component_pos_y" type="double" value="0"/>
+        <Option name="component_width" type="double" value="100"/>
+        <Option name="outputs_collapsed" type="bool" value="true"/>
+        <Option name="parameters_collapsed" type="bool" value="true"/>
+      </Option>
+      <Option name="component_description" type="QString" value="DOSSIER"/>
+      <Option name="component_height" type="double" value="30"/>
+      <Option name="component_pos_x" type="double" value="130"/>
+      <Option name="component_pos_y" type="double" value="585"/>
+      <Option name="component_width" type="double" value="200"/>
+      <Option name="name" type="QString" value="DOSSIER"/>
+      <Option name="outputs_collapsed" type="bool" value="true"/>
+      <Option name="parameters_collapsed" type="bool" value="true"/>
+    </Option>
+    <Option name="GROUPE" type="Map">
+      <Option name="color" type="QString" value=""/>
+      <Option name="comment" type="Map">
+        <Option name="color" type="QString" value=""/>
+        <Option name="component_description" type="QString" value=""/>
+        <Option name="component_height" type="double" value="60"/>
+        <Option name="component_pos_x" type="double" value="0"/>
+        <Option name="component_pos_y" type="double" value="0"/>
+        <Option name="component_width" type="double" value="100"/>
+        <Option name="outputs_collapsed" type="bool" value="true"/>
+        <Option name="parameters_collapsed" type="bool" value="true"/>
+      </Option>
+      <Option name="component_description" type="QString" value="GROUPE"/>
+      <Option name="component_height" type="double" value="30"/>
+      <Option name="component_pos_x" type="double" value="130"/>
+      <Option name="component_pos_y" type="double" value="360"/>
+      <Option name="component_width" type="double" value="200"/>
+      <Option name="name" type="QString" value="GROUPE"/>
+      <Option name="outputs_collapsed" type="bool" value="true"/>
+      <Option name="parameters_collapsed" type="bool" value="true"/>
+    </Option>
+    <Option name="LIEU" type="Map">
+      <Option name="color" type="QString" value=""/>
+      <Option name="comment" type="Map">
+        <Option name="color" type="QString" value=""/>
+        <Option name="component_description" type="QString" value=""/>
+        <Option name="component_height" type="double" value="60"/>
+        <Option name="component_pos_x" type="double" value="0"/>
+        <Option name="component_pos_y" type="double" value="0"/>
+        <Option name="component_width" type="double" value="100"/>
+        <Option name="outputs_collapsed" type="bool" value="true"/>
+        <Option name="parameters_collapsed" type="bool" value="true"/>
+      </Option>
+      <Option name="component_description" type="QString" value="LIEU"/>
+      <Option name="component_height" type="double" value="30"/>
+      <Option name="component_pos_x" type="double" value="130"/>
+      <Option name="component_pos_y" type="double" value="60"/>
+      <Option name="component_width" type="double" value="200"/>
+      <Option name="name" type="QString" value="LIEU"/>
+      <Option name="outputs_collapsed" type="bool" value="true"/>
+      <Option name="parameters_collapsed" type="bool" value="true"/>
+    </Option>
+    <Option name="MAXIMUM" type="Map">
+      <Option name="color" type="QString" value=""/>
+      <Option name="comment" type="Map">
+        <Option name="color" type="QString" value=""/>
+        <Option name="component_description" type="QString" value=""/>
+        <Option name="component_height" type="double" value="60"/>
+        <Option name="component_pos_x" type="double" value="0"/>
+        <Option name="component_pos_y" type="double" value="0"/>
+        <Option name="component_width" type="double" value="100"/>
+        <Option name="outputs_collapsed" type="bool" value="true"/>
+        <Option name="parameters_collapsed" type="bool" value="true"/>
+      </Option>
+      <Option name="component_description" type="QString" value="MAXIMUM"/>
+      <Option name="component_height" type="double" value="30"/>
+      <Option name="component_pos_x" type="double" value="130"/>
+      <Option name="component_pos_y" type="double" value="435"/>
+      <Option name="component_width" type="double" value="200"/>
+      <Option name="name" type="QString" value="MAXIMUM"/>
+      <Option name="outputs_collapsed" type="bool" value="true"/>
+      <Option name="parameters_collapsed" type="bool" value="true"/>
+    </Option>
+    <Option name="PRODUIT" type="Map">
+      <Option name="color" type="QString" value=""/>
+      <Option name="comment" type="Map">
+        <Option name="color" type="QString" value=""/>
+        <Option name="component_description" type="QString" value=""/>
+        <Option name="component_height" type="double" value="60"/>
+        <Option name="component_pos_x" type="double" value="0"/>
+        <Option name="component_pos_y" type="double" value="0"/>
+        <Option name="component_width" type="double" value="100"/>
+        <Option name="outputs_collapsed" type="bool" value="true"/>
+        <Option name="parameters_collapsed" type="bool" value="true"/>
+      </Option>
+      <Option name="component_description" type="QString" value="PRODUIT"/>
+      <Option name="component_height" type="double" value="30"/>
+      <Option name="component_pos_x" type="double" value="130"/>
+      <Option name="component_pos_y" type="double" value="510"/>
+      <Option name="component_width" type="double" value="200"/>
+      <Option name="name" type="QString" value="PRODUIT"/>
+      <Option name="outputs_collapsed" type="bool" value="true"/>
+      <Option name="parameters_collapsed" type="bool" value="true"/>
+    </Option>
+    <Option name="RAYON" type="Map">
+      <Option name="color" type="QString" value=""/>
+      <Option name="comment" type="Map">
+        <Option name="color" type="QString" value=""/>
+        <Option name="component_description" type="QString" value=""/>
+        <Option name="component_height" type="double" value="60"/>
+        <Option name="component_pos_x" type="double" value="0"/>
+        <Option name="component_pos_y" type="double" value="0"/>
+        <Option name="component_width" type="double" value="100"/>
+        <Option name="outputs_collapsed" type="bool" value="true"/>
+        <Option name="parameters_collapsed" type="bool" value="true"/>
+      </Option>
+      <Option name="component_description" type="QString" value="RAYON"/>
+      <Option name="component_height" type="double" value="30"/>
+      <Option name="component_pos_x" type="double" value="130"/>
+      <Option name="component_pos_y" type="double" value="135"/>
+      <Option name="component_width" type="double" value="200"/>
+      <Option name="name" type="QString" value="RAYON"/>
+      <Option name="outputs_collapsed" type="bool" value="true"/>
+      <Option name="parameters_collapsed" type="bool" value="true"/>
+    </Option>
+  </Option>
+</Option>

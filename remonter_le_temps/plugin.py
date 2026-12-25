@@ -7,6 +7,7 @@ from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import QAction
 
+from . import toolbox
 from .dock import RltDock
 
 PLUGIN_DIR = os.path.dirname(__file__)
@@ -19,8 +20,15 @@ class RltPlugin(object):
         self.iface = iface
         self.dock = None
         self.action = None
+        self.provider = None
+
+    def initProcessing(self):
+        """Appele aussi par qgis_process, qui n'a pas d'interface."""
+        if self.provider is None:
+            self.provider = toolbox.register()
 
     def initGui(self):
+        self.initProcessing()
         icon = QIcon(os.path.join(PLUGIN_DIR, "icons", "rlt.svg"))
         self.action = QAction(icon, u"Remonter le Temps - PVA IGN",
                               self.iface.mainWindow())
@@ -30,6 +38,8 @@ class RltPlugin(object):
         self.iface.addPluginToRasterMenu(MENU, self.action)
 
     def unload(self):
+        toolbox.unregister(self.provider)
+        self.provider = None
         if self.dock is not None:
             self.dock.cleanup()
             self.iface.removeDockWidget(self.dock)

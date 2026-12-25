@@ -27,6 +27,9 @@ class BrokenPlugin(object):
         self.trace = trace
         self.action = None
 
+    def initProcessing(self):
+        pass
+
     def initGui(self):
         icon = QIcon(os.path.join(PLUGIN_DIR, "icons", "rlt.svg"))
         self.action = QAction(icon, u"Remonter le Temps - diagnostic",

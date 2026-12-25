@@ -18,7 +18,7 @@ from qgis.PyQt.QtWidgets import (QDockWidget, QHBoxLayout, QLabel,
                                  QPlainTextEdit, QProgressBar, QTabWidget,
                                  QToolButton, QVBoxLayout, QWidget)
 
-from . import processing
+from . import bridge, processing, toolbox
 from .compare_panel import ComparePanel
 from .compat import (CRITICAL, ICON_CIRCLE, LINE_GEOMETRY, POINT_GEOMETRY,
                      POLYGON_GEOMETRY, SUCCESS, WARNING)
@@ -169,6 +169,34 @@ class RltDock(QDockWidget):
         QgsApplication.taskManager().addTask(task)
         return True
 
+    def run_algorithm(self, title, algorithm, parameters, done):
+        """Meme chose que run, pour un traitement de la boite a outils."""
+        if self.busy:
+            self.status(u"Une opération est déjà en cours.")
+            return False
+
+        def finished(result, error, canceled):
+            self._set_busy(False)
+            self._task = None
+            self.status_label.setText(u"")
+            if canceled:
+                self.status(u"Opération annulée.")
+            done(result, error, canceled)
+
+        try:
+            task, feedback = bridge.task(algorithm, parameters, self.guard(finished))
+        except Exception as exc:  # noqa: BLE001
+            done(None, str(exc), False)
+            return False
+        task.setDescription(title)
+        feedback.message.connect(self.guard(self._task_message))
+        task.progressChanged.connect(self.guard(self._task_progress))
+        self._task = task
+        self._set_busy(True)
+        self.status(title + u"…")
+        QgsApplication.taskManager().addTask(task)
+        return True
+
     def _task_message(self, message):
         self.log(message)
         self.status_label.setText(message.strip())
@@ -308,7 +336,7 @@ class RltDock(QDockWidget):
                 self.warn(u"Affichage impossible : %s" % error)
             if result is None:
                 return
-            path, level = result
+            path, level = result["IMAGE"], result["NIVEAU"]
             layer = self.add_raster(path, self._layer_name(item, level))
             if layer is None:
                 return
@@ -319,37 +347,27 @@ class RltDock(QDockWidget):
             else:
                 self.status(u"%s ajouté au projet (%s)." % (item.label(), processing.LEVEL_LABELS[level]))
 
-        self.run(u"Préparation de %s" % item.label().lower(),
-                 lambda rep: processing.map_preview(item, cache, adjust, rep), done)
+        self.run_algorithm(
+            u"Préparation de %s" % item.label().lower(), "poser",
+            {"DOCUMENT": toolbox.documents_layer([item]), "RECALER": adjust,
+             "CHARGER": False, "DOSSIER": cache}, done)
 
     def produce(self, items, options, add_layers):
         items = list(items)
-
-        def work(rep):
-            results, failures = [], []
-            total = float(len(items))
-            for index, item in enumerate(items):
-                rep.check()
-                rep.say(u"[%d/%d] %s — %s" % (index + 1, len(items), item.label(), item.dataset))
-                one = processing.Reporter(
-                    say=rep.say, canceled=rep.canceled,
-                    progress=lambda p, i=index: rep.progress((i * 100.0 + p) / total))
-                try:
-                    path, level = processing.produce(item, options, one)
-                    results.append((item, path, level))
-                except processing.Canceled:
-                    raise
-                except Exception as exc:  # noqa: BLE001
-                    failures.append((item, str(exc)))
-                    rep.say(u"  échec : %s" % exc)
-            return results, failures
 
         def done(result, error, canceled):
             if error:
                 self.warn(error)
             if result is None:
                 return
-            results, failures = result
+            by_key = {(i.ident, i.dataset): i for i in items}
+            results, failures = [], []
+            for row in result.rows("BILAN"):
+                item = by_key[(row["ident"], row["mission"])]
+                if row["erreur"]:
+                    failures.append((item, row["erreur"]))
+                else:
+                    results.append((item, row["fichier"], row["niveau"] or None))
             folder = os.path.normpath(options.outdir)
             unmatched = 0
             for item, path, level in results:
@@ -366,7 +384,14 @@ class RltDock(QDockWidget):
             self.iface.messageBar().pushMessage(
                 TITLE, message, level=WARNING if failures or unmatched else SUCCESS, duration=12)
 
-        self.run(u"Fabrication des fichiers", work, done)
+        self.run_algorithm(
+            u"Fabrication des fichiers", "produire",
+            {"DOCUMENTS": toolbox.documents_layer(items),
+             "PRODUIT": toolbox.product_index(options.product),
+             "GRAND_COTE": options.max_size or 0, "PIXEL": options.res or 0.0,
+             "GARDER_SCAN": options.keep_scan, "NORD_EN_HAUT": options.north_up,
+             "CHARGER": False, "DOSSIER": options.outdir,
+             "BILAN": bridge.TEMPORARY}, done)
 
     # --------------------------------------------------------------------- carte
     def _build_bands(self):

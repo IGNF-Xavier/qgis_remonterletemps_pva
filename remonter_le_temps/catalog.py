@@ -149,3 +149,24 @@ class Item(object):
     def file_stem(self):
         keep = "-_."
         return "".join(c if c.isalnum() or c in keep else "_" for c in self.ident)
+
+
+def collections_from(items):
+    """
+    Regroupe des documents deja decrits en missions ou series, dans leur ordre
+    d'arrivee : l'inverse de ce que fait une couche de resultats.
+    """
+    by_dataset = {}
+    for item in items:
+        by_dataset.setdefault(item.dataset, []).append(item)
+    collections = []
+    for ident, members in by_dataset.items():
+        first = members[0]
+        col = Collection(first.kind, ident,
+                         name=ident if first.is_photo else (first.series or ident),
+                         scale=first.scale, colour=first.colour,
+                         support=first.support, oblique=first.oblique,
+                         date_min=first.date, date_max=members[-1].date)
+        col.items = members
+        collections.append(col)
+    return collections
