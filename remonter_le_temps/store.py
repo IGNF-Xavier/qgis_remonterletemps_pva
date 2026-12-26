@@ -18,12 +18,19 @@ DEFAULT_FOLDER = u"Ma sélection"
 MAX_VIEWED = 5000
 
 
+def french_number(value):
+    """209.94 -> « 209,94 »."""
+    return (u"%g" % round(value, 2)).replace(u".", u",") if value else u"–"
+
+
 class Store(object):
 
     def __init__(self, settings=None):
         self.settings = settings or QgsSettings()
         self.folders = {}
         self.viewed = []
+        self.readings = {}      # cliche -> ce qui a ete releve (focale...)
+        self.forced = {}        # cliche -> focale imposee (mm)
         self._load()
 
     # -- persistance ------------------------------------------------------
@@ -45,6 +52,8 @@ class Store(object):
         if not self.folders:
             self.folders[DEFAULT_FOLDER] = []
         self.viewed = self._read("viewed", [])
+        self.readings = self._read("readings", {})
+        self.forced = self._read("forced", {})
         self._viewed_set = set(self.viewed)
 
     def save(self):
@@ -52,6 +61,53 @@ class Store(object):
                 for name, items in self.folders.items()}
         self.settings.setValue(PREFIX + "selections", json.dumps(data))
         self.settings.setValue(PREFIX + "viewed", json.dumps(self.viewed))
+
+    # -- releves sur les cliches ------------------------------------------
+    def set_readings(self, readings):
+        """readings : {identifiant du cliche: releve}."""
+        if readings:
+            self.readings.update(readings)
+            self.settings.setValue(PREFIX + "readings",
+                                   json.dumps(self.readings))
+
+    def set_forced(self, ident, value):
+        """La focale (mm) que la personne impose a ce cliche ; None : aucune."""
+        if value:
+            self.forced[ident] = value
+        else:
+            self.forced.pop(ident, None)
+        self.settings.setValue(PREFIX + "forced", json.dumps(self.forced))
+
+    def to_check(self, ident):
+        """La focale du film contredit-elle la table, sans choix fait ?"""
+        record = self.readings.get(ident) or {}
+        return (ident not in self.forced
+                and (record.get("source") or u"").endswith(u"discordant"))
+
+    def focal_text(self, ident):
+        """Phrase courte sur la focale d'un cliche, ou u""."""
+        record = self.readings.get(ident) or {}
+        source = record.get("source") or u""
+        forced = self.forced.get(ident)
+        if forced:
+            done = (source == u"imposée"
+                    and abs((record.get("focale") or 0) - forced) < 0.005)
+            return (u"focale %s mm, imposée" if done else
+                    u"focale %s mm imposée : à recalculer") % french_number(forced)
+        if not record.get("focale"):
+            return u""
+        value = french_number(record["focale"])
+        film, table = record.get("focale_film"), record.get("focale_pompei")
+        if self.to_check(ident):
+            return (u"⚠ focale à vérifier : film %s, Pompéi %s"
+                    % (french_number(film), french_number(table)))
+        if source == u"film":
+            return u"focale %s mm, lue sur le film" % value
+        if source == u"Pompéi":
+            return u"focale %s mm (Pompéi)" % value
+        if source == u"imposée":        # le choix a ete retire depuis
+            return u"focale %s mm au dernier calcul" % value
+        return u"focale %s mm, estimée" % value
 
     # -- dossiers ---------------------------------------------------------
     def names(self):

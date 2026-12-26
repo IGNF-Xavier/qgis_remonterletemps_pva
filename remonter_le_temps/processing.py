@@ -5,6 +5,7 @@ image calee. Aucune dependance a l'interface : tout peut tourner dans une
 tache de fond ou hors de QGIS.
 """
 
+import csv
 import json
 import math
 import os
@@ -12,13 +13,15 @@ import os
 import numpy as np
 from osgeo import gdal
 
-from . import crop, georef, ign_api, matching
+from . import camera, crop, focales, georef, ign_api, lidar, margins, matching
 from .ign_api import Canceled
 
 gdal.UseExceptions()
 
 WORK_WIDTH = 2000            # vignette de travail : recalage et apercu carte
 SEARCH_PAD = 350.0           # marge de l'ortho de reference (m)
+# hauteur de vol cherchee autour de la valeur nominale, quand la focale est connue
+HEIGHT_LOW, HEIGHT_HIGH = 0.85, 1.15
 
 # produits
 SCAN = "scan"                # fichier TIFF d'origine
@@ -41,6 +44,7 @@ class Reporter(object):
         self._canceled = canceled
         self.base = 0.0
         self.span = 100.0
+        self.record = {}          # ce qui a ete releve sur le cliche
 
     def say(self, message):
         if self._say:
@@ -67,13 +71,18 @@ class Reporter(object):
 
 class Options(object):
     def __init__(self, outdir, product=MATCHED, max_size=4000, res=None,
-                 keep_scan=False, north_up=True):
+                 keep_scan=False, north_up=True, focal=None, focals=None):
         self.outdir = outdir
         self.product = product
         self.max_size = max_size          # JPEG / PNG, 0 = taille d'origine
         self.res = res                    # calage : taille du pixel (m)
         self.keep_scan = keep_scan
         self.north_up = north_up          # JPEG / PNG : quarts de tour
+        self.focal = focal                # focale imposee a tous (mm)
+        self.focals = focals or {}        # ou cliche par cliche
+
+    def forced_focal(self, ident):
+        return self.focals.get(ident) or self.focal or None
 
 
 # --------------------------------------------------------------------------
@@ -309,7 +318,217 @@ def export_image(item, opt, rep):
     return dest
 
 
-def _relief(item, placement, result, source, gcps_level1, dest, opt, rep):
+def _chamber(item, scan, pitch, outdir, rep, forced=None):
+    """
+    Chambre du cliche : la focale inscrite sur le film si elle se lit et
+    s'accorde avec ce qu'on attend, sinon celle de la table (Pompei). Une valeur
+    lue qui contredit la table est signalee et consignee, jamais utilisee.
+    Retourne une focales.Mission ou None, et note le releve dans rep.record.
+
+    forced : focale (mm) imposee par la personne, qui l'emporte sur tout.
+    """
+    if item.digital or not item.is_photo:
+        return None
+    mission = focales.lookup(item.series)
+    table = _table_focal(item)
+    rep.say(u"  lecture de la focale dans les marges du cliché…")
+    reading = _reading(item, scan, pitch, table, outdir, rep)
+    rep.record = _record(item, scan, pitch, reading, table, outdir, rep)
+    value = rep.record["focale_film"]
+    read = value if reading and reading.agrees else None
+    if forced:
+        edges = u"captures/%s_bords.jpg" % item.file_stem()
+        capture = rep.record["capture"]
+        if not capture and os.path.isfile(os.path.join(outdir, edges)):
+            capture = edges
+        rep.record.update(focale=forced, source=u"imposée", capture=capture)
+        rep.say(u"  focale imposée : %.2f mm (film : %s, Pompéi : %s)"
+                % (forced, u"%.2f" % value if value else u"non lue",
+                   u"%g" % table if table else u"mission absente"))
+        return focales.Mission(forced / 1000.0,
+                               mission.ground_pixel if mission else 0,
+                               mission.pitch if mission else 0)
+    _verdict(rep, value, read, table)
+    if not read:
+        return mission
+    return focales.Mission(read / 1000.0, mission.ground_pixel if mission else 0,
+                           mission.pitch if mission else 0)
+
+
+def _reading(item, scan, pitch, table, outdir, rep, bands=None):
+    """
+    Lecture de la focale, gardee dans _cache : les bords lus seuls (ou par le
+    modele) ne sont pas relus par le traitement complet.
+    """
+    if not pitch:
+        return None
+    path = os.path.join(outdir, "_cache", "%s_focale.json" % item.file_stem())
+    key = [1, table, round(pitch * 1000, 4)]
+    try:
+        with open(path, encoding="utf-8") as fh:
+            stored = json.load(fh)
+        if stored["key"] == key:
+            found = stored["reading"]
+            return margins.Reading(*found) if found else None
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    if bands is None:
+        reading = margins.read_focal(scan, pitch * 1000, table, rep.canceled)
+    else:
+        reading = margins.read_bands(bands, table, rep.canceled)
+    rep.check()
+    if margins.models() is not None:
+        found = None if reading is None else [
+            float(reading.value), bool(reading.agrees), int(reading.band),
+            [int(v) for v in reading.box], int(reading.quarters)]
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump({"key": key, "reading": found}, fh)
+        except OSError:
+            pass
+    return reading
+
+
+def _table_focal(item):
+    """La focale (mm) de la table des missions, ou None."""
+    mission = focales.lookup(item.series)
+    return round(mission.focal * 1000, 2) if mission else None
+
+
+def _record(item, scan, pitch, reading, table, outdir, rep):
+    """Releve d'un cliche, avec la capture de ce qui a ete lu."""
+    value = reading.value if reading else None
+    read = value if reading and reading.agrees else None
+    capture = u""
+    if reading:
+        name = "%s_focale.jpg" % item.file_stem()
+        try:
+            os.makedirs(os.path.join(outdir, "captures"), exist_ok=True)
+            if margins.snapshot(scan, pitch * 1000, reading,
+                                os.path.join(outdir, "captures", name)):
+                capture = u"captures/" + name
+        except (OSError, RuntimeError):
+            rep.say(u"  la capture de la focale n'a pas pu être écrite.")
+    return {"focale": read or table, "focale_film": value,
+            "focale_pompei": table, "capture": capture,
+            "source": u"film" if read else
+            u"Pompéi, film discordant" if value else
+            u"Pompéi" if table else u""}
+
+
+def _verdict(rep, value, read, table):
+    """Dit ce que donne la lecture du film."""
+    if value and not read:
+        rep.say(u"  ATTENTION, focale à vérifier : le film porte %.2f mm, "
+                u"Pompéi donne %g mm. Celle de Pompéi est conservée."
+                % (value, table))
+    elif read and table:
+        rep.say(u"  focale lue sur le film : %.2f mm (Pompéi : %g mm, écart "
+                u"%+.2f mm)" % (read, table, read - table))
+    elif read:
+        rep.say(u"  focale lue sur le film : %.2f mm (mission absente de "
+                u"Pompéi)" % read)
+    elif table:
+        rep.say(u"  focale non lue sur le film : celle de Pompéi, %g mm" % table)
+    else:
+        rep.say(u"  focale non lue et mission absente de Pompéi : elle sera "
+                u"estimée")
+
+
+def _consign(item, path, opt, rep):
+    """Ecrit la focale retenue dans le GeoTIFF et dans focales.csv."""
+    record = rep.record
+    if not record.get("focale"):
+        return
+    image = gdal.Open(path, gdal.GA_Update)
+    if image is not None:
+        for key, value in (("FOCALE_MM", record["focale"]),
+                           ("FOCALE_SOURCE", record["source"]),
+                           ("FOCALE_FILM_MM", record.get("focale_film")),
+                           ("FOCALE_POMPEI_MM", record.get("focale_pompei"))):
+            if value:
+                image.SetMetadataItem(key, u"%s" % value)
+        image = None
+    _register(item, record, opt.outdir, rep)
+
+
+def _register(item, record, outdir, rep=None, keep_forced=False):
+    """
+    Remplace la ligne du cliche dans focales.csv (record None : la retire).
+    keep_forced : une valeur imposee deja notee n'est pas remplacee.
+    """
+    table = os.path.join(outdir, "focales.csv")
+    header = [u"cliche", u"mission", u"date", u"focale_mm", u"source",
+              u"focale_film_mm", u"focale_pompei_mm", u"capture", u"adresse"]
+    rows = []
+    if os.path.exists(table):
+        with open(table, encoding="utf-8-sig", newline="") as fh:
+            rows = [r for r in csv.reader(fh, delimiter=";")][1:]
+    if keep_forced and any(r and r[0] == item.ident and len(r) > 4
+                           and r[4] == u"imposée" for r in rows):
+        return
+    rows = [r for r in rows if r and r[0] != item.ident]
+    if record:
+        rows.append([item.ident, item.series, item.date or u"",
+                     record["focale"], record["source"],
+                     record.get("focale_film") or u"",
+                     record.get("focale_pompei") or u"",
+                     record.get("capture") or u"", ign_api.file_url(item)])
+    try:
+        with open(table, "w", encoding="utf-8-sig", newline="") as fh:
+            writer = csv.writer(fh, delimiter=";")
+            writer.writerow(header)
+            writer.writerows(rows)
+    except OSError:             # ouvert dans un tableur
+        if rep:
+            rep.say(u"  focales.csv n'a pas pu être écrit (fichier ouvert ?).")
+
+
+def _noted(item, outdir):
+    """La ligne du cliche dans focales.csv, en dictionnaire, ou {}."""
+    try:
+        with open(os.path.join(outdir, "focales.csv"), encoding="utf-8-sig",
+                  newline="") as fh:
+            for row in csv.DictReader(fh, delimiter=";"):
+                if row.get("cliche") == item.ident:
+                    return row
+    except OSError:
+        pass
+    return {}
+
+
+def note_choice(item, forced, outdir):
+    """
+    Reporte dans focales.csv le choix fait a la main, pour qu'il puisse etre
+    signale sans refabriquer l'image. forced None : retour au choix automatique.
+    """
+    previous = _noted(item, outdir)
+    table = _table_focal(item)
+    try:
+        film = float(previous.get("focale_film_mm") or 0) or None
+    except ValueError:
+        film = None
+    capture = previous.get("capture") or u""
+    if not capture:
+        edges = u"captures/%s_bords.jpg" % item.file_stem()
+        capture = edges if os.path.isfile(os.path.join(outdir, edges)) else u""
+    row = {"focale_film": film, "focale_pompei": table, "capture": capture}
+    if forced:
+        row.update(focale=forced, source=u"imposée")
+    elif film:
+        agrees = not table or abs(film - table) <= margins.TOLERANCE * table
+        row.update(focale=film if agrees else table,
+                   source=u"film" if agrees else u"Pompéi, film discordant")
+    else:
+        row = None
+    if row or previous:
+        os.makedirs(outdir, exist_ok=True)
+        _register(item, row, outdir)
+
+
+def _relief(item, placement, result, source, gcps_level1, dest, opt, rep,
+            mission):
     """Corrige le relief. Retourne le chemin, ou None si les appuis manquent."""
     if len(result.ties) < 10:
         rep.say(u"  relief non corrigé : moins de 10 points d'appui.")
@@ -338,8 +557,13 @@ def _relief(item, placement, result, source, gcps_level1, dest, opt, rep):
     z0 = float(np.median(z))
     relief = float(np.percentile(dem, 98) - np.percentile(dem, 2))
 
-    # hauteur de vol : echelle x focale, focales des chambres IGN de 85 a 305 mm
-    if item.digital or not item.scale:
+    # hauteur de vol : echelle x focale. Focale de la mission connue, il reste
+    # a ajuster autour de la valeur nominale ; sinon, les chambres IGN vont de
+    # 85 a 305 mm
+    nominal = mission.flight_height(item.scale) if mission else None
+    if nominal:
+        low, high = nominal * HEIGHT_LOW, nominal * HEIGHT_HIGH
+    elif item.digital or not item.scale:
         low, high = 800.0, 9000.0
     else:
         low, high = item.scale * 0.085, item.scale * 0.305
@@ -371,6 +595,137 @@ def _relief(item, placement, result, source, gcps_level1, dest, opt, rep):
     return dest
 
 
+def _camera(item, placement, result, scan, pitch, previous, dest, opt, rep,
+            mission):
+    """
+    Reconstitue la prise de vue (position, angles, focale) avec le LiDAR HD et la
+    compare a `previous`, image deja produite, sur des zones de controle. Ecrit
+    dest et la retourne si elle fait mieux ; sinon retourne None.
+    """
+    if placement.srs != "EPSG:2154" or item.digital or item.oblique or not pitch:
+        return None
+
+    source = gdal.Open(scan)
+    width, height = source.RasterXSize, source.RasterYSize
+    small = gdal.Translate("", source, format="MEM", width=min(4000, width),
+                           height=0, resampleAlg="average")
+    band = matching.read_gray(small)
+    small = None
+
+    # calage de depart, dans les pixels de l'image reduite
+    work = gdal.Open(placement.work)
+    sw, sh = work.RasterXSize, work.RasterYSize
+    work = None
+    xoff, yoff, xs, ys = crop.to_pixels(placement.box, sw, sh)
+    k = band.shape[1] / float(sw)
+    cut, _ = georef.affine_from_gcps(matching._moved(placement.gcps, result.T))
+    start = cut.copy()
+    start[:, :2] /= k
+    start[:, 2] = cut[:, 2] - cut[:, :2].dot([xoff, yoff])
+    box = (xoff * k, yoff * k, (xoff + xs) * k, (yoff + ys) * k)
+    pp = ((box[0] + box[2]) / 2.0, (box[1] + box[3]) / 2.0)
+
+    corners = matching.apply(start, [(box[0], box[1]), (box[2], box[1]),
+                                     (box[2], box[3]), (box[0], box[3])])
+    bounds = (corners[:, 0].min() - 150, corners[:, 1].min() - 150,
+              corners[:, 0].max() + 150, corners[:, 1].max() + 150)
+    res = max(1.0, round(max(bounds[2] - bounds[0],
+                             bounds[3] - bounds[1]) / 2500.0, 1))
+    grid = matching.Grid(*bounds, res)
+
+    stem = os.path.splitext(dest)[0]
+    temporary = [stem + "_mnt.tif", stem + "_mnh.tif", stem + "_ortho.tif"]
+    try:
+        rep.say(u"  LiDAR HD : sol, sursol et ortho de la zone…")
+        heights = lidar.fetch(grid, temporary[0], temporary[1])
+        if heights is None:
+            rep.say(u"  pas de LiDAR HD ici : la correction précédente est "
+                    u"conservée.")
+            return None
+        dem, dem_gt, mnh = heights
+        rep.check()
+        ign_api.fetch_ortho(grid.bounds(), "EPSG:2154", grid.w, grid.h,
+                            temporary[2])
+        ortho = matching.read_gray(temporary[2])
+        ground = camera.ground_mask(mnh)
+        x, y = camera.grid_axes(grid)
+        fit = ground & ~camera.control_zone(x, y)
+
+        rep.step(72, 14)
+        rep.say(u"  reconstitution de la prise de vue…")
+        scene = camera.Scene(band, box, grid, ortho, dem, dem_gt, fit)
+        found = camera.estimate(
+            scene, start, pp, pitch * width / float(band.shape[1]),
+            focals=(mission.focal,) if mission else camera.FOCALS,
+            is_canceled=rep.canceled, progress=rep.progress)
+        rep.check()
+        if not camera.reliable(found, item.scale):
+            rep.say(u"  prise de vue non retrouvée de façon fiable : la "
+                    u"correction précédente est conservée.")
+            return None
+
+        # les deux images, jugees sur les zones que l'appareil n'a pas vues
+        scene.ground = ground
+        rectified, mask = camera.rectify(band, found.camera, scene.z, grid, box)
+        before = gdal.Warp("", previous, format="MEM", outputBounds=grid.bounds(),
+                           width=grid.w, height=grid.h, resampleAlg="average",
+                           dstAlpha=True)
+        old = matching.read_gray(before)
+        old_mask = before.GetRasterBand(before.RasterCount).ReadAsArray() > 127
+        before = None
+        share, total = camera.score(
+            {"before": camera.measure(old, old_mask, scene),
+             "camera": camera.measure(rectified, mask, scene)}, grid)
+        rep.check()
+        if total < camera.ENOUGH:
+            rep.say(u"  trop peu de zones de contrôle pour comparer : la "
+                    u"correction précédente est conservée.")
+            return None
+        better = share["camera"] > share["before"] + camera.MARGIN
+        rep.say(u"  zones de contrôle à moins de 3 m : %.0f %% avec l'appareil "
+                u"reconstitué, %.0f %% sans : %s."
+                % (share["camera"], share["before"],
+                   u"l'appareil reconstitué est retenu" if better
+                   else u"la correction précédente est conservée"))
+        if not better:
+            return None
+        if not mission:
+            rep.record = {"focale": round(found.focal * 1000, 1),
+                          "source": u"estimation"}
+
+        ratio = width / float(band.shape[1])
+        full = camera.Camera(found.camera.centre, found.camera.angles,
+                             found.camera.f * ratio,
+                             (found.camera.pp[0] * ratio,
+                              found.camera.pp[1] * ratio))
+        full_box = tuple(v * ratio for v in box)
+        low, high = (camera.footprint(full, full_box, float(z))
+                     for z in np.percentile(dem, (2, 98)))
+        extent = (min(low[0], high[0]), min(low[1], high[1]),
+                  max(low[2], high[2]), max(low[3], high[3]))
+        rep.say(u"  focale %.0f mm, hauteur de vol %.0f m : écriture de l'image…"
+                % (found.focal * 1000, found.height))
+        rep.step(86, 14)
+        camera.orthorectify(source, full, dem, dem_gt, full_box, dest,
+                            opt.res or placement.full_gsd, extent,
+                            georef.spatial_ref("EPSG:2154").ExportToWkt(),
+                            progress=rep.progress)
+        if rep.canceled():
+            os.remove(dest)                 # image incomplete
+        rep.check()
+        return dest
+    except (ign_api.IgnError, RuntimeError) as exc:
+        rep.say(u"  LiDAR HD non exploitable (%s) : la correction précédente est "
+                u"conservée." % exc)
+        return None
+    finally:
+        source = None
+        for path in temporary:
+            for name in (path, path + ".aux.xml"):
+                if os.path.exists(name):
+                    os.remove(name)
+
+
 def georeference(item, opt, rep):
     """Cliche cale en pleine resolution. Retourne (chemin, niveau)."""
     cache = os.path.join(opt.outdir, "_cache")
@@ -379,6 +734,7 @@ def georeference(item, opt, rep):
     rep.step(35, 10)
     work, info = work_image(item, cache, local=scan, rep=rep)
     placement = place(item, work, info)
+    placement.work = work
     rep.say(u"  échelle %s, pixel au sol %.2f m, nord à %.0f° du haut du scan"
             % (item.scale or u"?", placement.full_gsd, placement.north))
 
@@ -387,7 +743,7 @@ def georeference(item, opt, rep):
         rep.step(45, 20)
         result = register(item, placement, cache, rep)
 
-    rep.step(65, 35)
+    rep.step(65, 7 if opt.product == RELIEF else 35)
     source = gdal.Open(scan)
     width, height = source.RasterXSize, source.RasterYSize
     xoff, yoff, xs, ys = crop.to_pixels(placement.box, width, height)
@@ -403,10 +759,18 @@ def georeference(item, opt, rep):
     if result is not None and result.ok:
         level = MATCHED
 
+    forced = opt.forced_focal(item.ident)
+    mission = _chamber(item, scan, info.get("pitch"), opt.outdir, rep, forced)
+    # une image refaite avec une focale imposee prend un autre nom : on peut la
+    # comparer a la precedente, encore ouverte dans le projet
+    suffix = u"_f%d" % int(round(forced * 100)) if forced else u""
+
     out = None
     if opt.product == RELIEF and level == MATCHED:
-        dest = os.path.join(folder, "%s_%s.tif" % (item.file_stem(), RELIEF))
-        out = _relief(item, placement, result, cropped, gcps, dest, opt, rep)
+        dest = os.path.join(folder, "%s_%s%s.tif"
+                            % (item.file_stem(), RELIEF, suffix))
+        out = _relief(item, placement, result, cropped, gcps, dest, opt, rep,
+                      mission)
         if out:
             level = RELIEF
     if out is None:
@@ -417,15 +781,58 @@ def georeference(item, opt, rep):
         georef.warp_with_gcps(cropped, out, gcps, placement.srs, res=opt.res,
                               progress=rep.progress)
         rep.check()
-    georef.build_overviews(out)
     cropped = None
     source = None
+    if opt.product == RELIEF and result is not None and result.ok:
+        dest = os.path.join(folder, "%s_%s%s_lidar.tif"
+                            % (item.file_stem(), RELIEF, suffix))
+        better = _camera(item, placement, result, scan, info.get("pitch"), out,
+                         dest, opt, rep, mission)
+        if better:
+            final = os.path.join(folder, "%s_%s%s.tif"
+                                 % (item.file_stem(), RELIEF, suffix))
+            if out != final:
+                os.remove(out)
+            os.replace(better, final)
+            out, level = final, RELIEF
+    _consign(item, out, opt, rep)
+    georef.build_overviews(out)
     if not opt.keep_scan and not existed:
         try:
             os.remove(scan)
         except OSError:
             pass
     return out, level
+
+
+def edges(item, outdir, rep):
+    """
+    Les quatre marges du film, sans le reste du traitement : ecrit leur image,
+    y lit la focale et la note. Retourne (chemin de l'image, releve).
+    """
+    local = os.path.join(outdir, "scans", item.ident + ".tif")
+    path = os.path.join(outdir, "captures", "%s_bords.jpg" % item.file_stem())
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    table = _table_focal(item)
+    with ign_api.gdal_http():
+        source = local if os.path.exists(local) else ign_api.vsicurl_path(item)
+        image = gdal.Open(source)
+        if image is None:
+            raise ign_api.IgnError(u"Scan illisible : %s" % item.ident)
+        pitch = georef.scan_pitch(image) or 2.1e-5
+        image = None
+        bands = list(margins.bands(source, pitch * 1000))
+        if not margins.contact_sheet(source, pitch * 1000, path, bands):
+            raise ign_api.IgnError(u"Image des bords impossible à écrire.")
+        rep.check()
+        rep.say(u"  lecture de la focale dans les marges du cliché…")
+        reading = _reading(item, source, pitch, table, outdir, rep, bands)
+        record = _record(item, source, pitch, reading, table, outdir, rep)
+    value = record["focale_film"]
+    _verdict(rep, value, value if reading and reading.agrees else None, table)
+    if value:
+        _register(item, record, outdir, rep, keep_forced=True)
+    return path, record
 
 
 def produce(item, opt, rep):

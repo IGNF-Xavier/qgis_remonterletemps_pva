@@ -24,7 +24,7 @@ from .compat import (CRITICAL, ICON_CIRCLE, LINE_GEOMETRY, POINT_GEOMETRY,
                      POLYGON_GEOMETRY, SUCCESS, WARNING)
 from .search_panel import SearchPanel
 from .selection_panel import SelectionPanel
-from .store import Store
+from .store import Store, french_number
 from .tasks import ThumbTask, WorkTask
 
 GROUP = u"Remonter le Temps"
@@ -361,18 +361,37 @@ class RltDock(QDockWidget):
             if result is None:
                 return
             by_key = {(i.ident, i.dataset): i for i in items}
-            results, failures = [], []
+            results, failures, readings = [], [], {}
             for row in result.rows("BILAN"):
                 item = by_key[(row["ident"], row["mission"])]
                 if row["erreur"]:
                     failures.append((item, row["erreur"]))
                 else:
-                    results.append((item, row["fichier"], row["niveau"] or None))
+                    note = u""
+                    if (row["focale_source"] == u"imposée"
+                            and row["niveau"] == processing.RELIEF):
+                        note = u"focale %s" % french_number(row["focale_mm"])
+                    results.append((item, row["fichier"],
+                                    row["niveau"] or None, note))
+                    if row["focale_mm"]:
+                        readings[item.ident] = {
+                            "focale": row["focale_mm"],
+                            "source": row["focale_source"] or u"",
+                            "focale_film": row["focale_film_mm"] or None,
+                            "focale_pompei": row["focale_pompei_mm"] or None,
+                            "capture": row["focale_capture"] or u""}
+            if readings:
+                self.store.set_readings(readings)
+                self.selection.reload_items()
             folder = os.path.normpath(options.outdir)
             unmatched = 0
-            for item, path, level in results:
+            for item, path, level, note in results:
                 if level and add_layers:
-                    self.add_raster(path, self._layer_name(item, level))
+                    # un nom distinct : la version precedente reste, pour comparer
+                    name = self._layer_name(item, level)
+                    if note:
+                        name += u" — " + note
+                    self.add_raster(path, name)
                 if level == processing.PLACED and options.product in (processing.MATCHED, processing.RELIEF):
                     unmatched += 1
             message = u"%d fichier(s) dans %s." % (len(results), folder)
@@ -390,6 +409,9 @@ class RltDock(QDockWidget):
              "PRODUIT": toolbox.product_index(options.product),
              "GRAND_COTE": options.max_size or 0, "PIXEL": options.res or 0.0,
              "GARDER_SCAN": options.keep_scan, "NORD_EN_HAUT": options.north_up,
+             "FOCALES": u";".join(
+                 u"%s=%s" % (i.ident, self.store.forced[i.ident])
+                 for i in items if i.ident in self.store.forced),
              "CHARGER": False, "DOSSIER": options.outdir,
              "BILAN": bridge.TEMPORARY}, done)
 

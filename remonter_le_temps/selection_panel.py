@@ -6,7 +6,7 @@ import os
 from qgis.core import QgsSettings
 from qgis.PyQt.QtCore import QSize, Qt, QUrl
 from qgis.PyQt.QtGui import QDesktopServices, QIcon, QPixmap
-from qgis.PyQt.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox,
+from qgis.PyQt.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QMenu,
                                  QFileDialog, QFormLayout, QGroupBox,
                                  QHBoxLayout, QInputDialog, QLabel, QLineEdit,
                                  QListWidget, QListWidgetItem, QMessageBox,
@@ -14,6 +14,7 @@ from qgis.PyQt.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox,
                                  QWidget)
 
 from . import processing, store, toolbox
+from .focal_dialog import FocalDialog
 from .search_panel import french_date, north_up
 
 ROLE = Qt.ItemDataRole.UserRole
@@ -66,6 +67,8 @@ class SelectionPanel(QWidget):
         self.list.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.list.itemSelectionChanged.connect(self._selection_changed)
         self.list.itemDoubleClicked.connect(lambda _i: self.zoom())
+        self.list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.list.customContextMenuRequested.connect(self._context_menu)
         layout.addWidget(self.list, 1)
 
         self.hint = QLabel(u"Ce dossier est vide. Dans « Rechercher », choisissez des "
@@ -78,13 +81,34 @@ class SelectionPanel(QWidget):
         self.remove_btn.clicked.connect(self.remove)
         self.zoom_btn = QPushButton(u"Zoomer")
         self.zoom_btn.clicked.connect(self.zoom)
-        self.gpkg_btn = QPushButton(u"Exporter les emprises…")
-        self.gpkg_btn.clicked.connect(self.export_geopackage)
-        self.pompei_btn = QPushButton(u"Exporter pour Pompéi…")
-        self.pompei_btn.setToolTip(u"Fichiers d'entrée pour la chaîne "
-                                   u"photogrammétrique de l'IGN (github.com/IGNF/Pompei)")
-        self.pompei_btn.clicked.connect(self.export_pompei)
-        for button in (self.remove_btn, self.zoom_btn, self.gpkg_btn, self.pompei_btn):
+        self.focal_btn = QPushButton(u"Focale…")
+        self.focal_btn.setToolTip(u"La focale du cliché choisi : ce que porte "
+                                  u"le film, ce que dit Pompéi, et la valeur "
+                                  u"à utiliser")
+        self.focal_btn.clicked.connect(lambda _checked=False: self.edit_focal())
+        self.export_btn = QPushButton(u"Exporter")
+        self.export_menu = QMenu(self)
+        self.export_menu.setToolTipsVisible(True)
+        self.gpkg_action = self.export_menu.addAction(
+            u"Emprises en GeoPackage…")
+        self.gpkg_action.triggered.connect(
+            lambda _checked=False: self.export_geopackage())
+        self.pompei_action = self.export_menu.addAction(u"Chantier Pompéi…")
+        self.pompei_action.setToolTip(
+            u"Fichiers d'entrée pour la chaîne photogrammétrique de l'IGN "
+            u"(github.com/IGNF/Pompei)")
+        self.pompei_action.triggered.connect(
+            lambda _checked=False: self.export_pompei())
+        self.report_action = self.export_menu.addAction(
+            u"Focales à vérifier, pour Pompéi…")
+        self.report_action.setToolTip(
+            u"Les focales du film qui diffèrent de la table, avec les "
+            u"captures, pour un ticket à déposer")
+        self.report_action.triggered.connect(
+            lambda _checked=False: self.report_focals())
+        self.export_btn.setMenu(self.export_menu)
+        for button in (self.remove_btn, self.zoom_btn, self.focal_btn,
+                       self.export_btn):
             row.addWidget(button)
         layout.addLayout(row)
 
@@ -153,9 +177,13 @@ class SelectionPanel(QWidget):
         missing = []
         for item in items:
             title = item.label() if not item.is_photo else u"%s — %s" % (item.label(), item.dataset)
-            row = QListWidgetItem(u"%s\n%s" % (title, french_date(item.date)))
+            focal = self.store.focal_text(item.ident)
+            text = u"%s\n%s" % (title, french_date(item.date))
+            if focal:
+                text += u"\n" + focal
+            row = QListWidgetItem(text)
             row.setData(ROLE, item)
-            row.setToolTip(item.ident)
+            row.setToolTip(item.ident + (u"\n" + focal if focal else u""))
             image = self.dock.thumbnail(item.key)
             if image is not None:
                 row.setIcon(QIcon(QPixmap.fromImage(north_up(image, item))))
@@ -222,14 +250,125 @@ class SelectionPanel(QWidget):
         count = len(self.chosen_items())
         self.remove_btn.setEnabled(selected > 0)
         self.zoom_btn.setEnabled(count > 0)
-        self.gpkg_btn.setEnabled(count > 0)
-        self.pompei_btn.setEnabled(any(i.is_photo for i in self.chosen_items()))
+        self.export_btn.setEnabled(True)
+        self.gpkg_action.setEnabled(count > 0)
+        self.pompei_action.setEnabled(any(i.is_photo
+                                          for i in self.chosen_items()))
+        self.focal_btn.setEnabled(self._focal_item() is not None)
         self.run_btn.setEnabled(count > 0 and not self.dock.busy)
         noun = u"documents" if count > 1 else u"document"
         scope = u"sélectionnés" if selected > 1 else (u"sélectionné" if selected else u"du dossier")
         self.run_btn.setText(u"Fabriquer pour %d %s %s" % (count, noun, scope) if count
                              else u"Fabriquer les fichiers")
         self.dock.highlight([row.data(ROLE) for row in self.list.selectedItems()][:60])
+
+    # ----------------------------------------------------------------- focale
+    def _focal_item(self):
+        """Le cliche argentique selectionne seul, sinon None."""
+        rows = self.list.selectedItems()
+        if len(rows) != 1:
+            return None
+        item = rows[0].data(ROLE)
+        return item if item.is_photo and not item.digital else None
+
+    def _context_menu(self, position):
+        row = self.list.itemAt(position)
+        if row is None:
+            return
+        if not row.isSelected():
+            self.list.clearSelection()
+            row.setSelected(True)
+        menu = QMenu(self)
+        zoom = menu.addAction(u"Zoomer")
+        focal = menu.addAction(u"Focale…")
+        focal.setEnabled(self._focal_item() is not None)
+        remove = menu.addAction(u"Retirer du dossier")
+        chosen = menu.exec(self.list.viewport().mapToGlobal(position))
+        if chosen == zoom:
+            self.zoom()
+        elif chosen == focal:
+            self.edit_focal()
+        elif chosen == remove:
+            self.remove()
+
+    def edit_focal(self):
+        item = self._focal_item()
+        store_ = self.dock.store
+        if item is None:
+            return
+        dialog = FocalDialog(item, store_.readings.get(item.ident),
+                             store_.forced.get(item.ident), self.show_edges, self)
+        if not dialog.exec():
+            return
+        previous = store_.forced.get(item.ident)
+        store_.set_forced(item.ident, dialog.value())
+        self.reload_items()
+        self._select(item.ident)
+        if dialog.recompute:      # la fabrication note elle-meme la focale
+            self.recompute(item)
+        elif dialog.value() or previous:
+            self._note(item, dialog.value())
+
+    def _note(self, item, value):
+        """Inscrit le choix dans focales.csv, sans refaire l'image."""
+        folder = self.outdir.text().strip()
+        if not folder:
+            return
+
+        def done(result, error, canceled):
+            if error:
+                self.dock.warn(error)
+
+        self.dock.run_algorithm(
+            u"Note de la focale", "noter",
+            {"DOCUMENTS": toolbox.documents_layer([item]),
+             "FOCALE": value or 0.0, "DOSSIER": folder}, done)
+
+    def _select(self, ident):
+        for index in range(self.list.count()):
+            row = self.list.item(index)
+            if row.data(ROLE).ident == ident:
+                row.setSelected(True)
+                self.list.scrollToItem(row)
+
+    def recompute(self, item):
+        """Refait l'image corrigee du relief de ce seul cliche."""
+        folder = self._ready_outdir()
+        if folder is not None:
+            self.dock.produce([item], self._options(folder, processing.RELIEF),
+                              self.add_layers.isChecked())
+
+    def show_edges(self, item, finished):
+        """
+        Lit la focale sur les bords et ouvre leur image. finished(releve ou
+        None) est appele a la fin ; retourne False si rien n'a demarre.
+        """
+        folder = self._ready_outdir()
+        if folder is None:
+            return False
+
+        def done(result, error, canceled):
+            record = None
+            if error:
+                self.dock.warn(error)
+            if result is not None:
+                record = {"focale": result["FOCALE_FILM"]
+                          if result["SOURCE"] == u"film"
+                          else result["FOCALE_POMPEI"] or None,
+                          "source": result["SOURCE"],
+                          "focale_film": result["FOCALE_FILM"] or None,
+                          "focale_pompei": result["FOCALE_POMPEI"] or None,
+                          "capture": result["CAPTURE"]}
+                self.dock.store.set_readings({item.ident: record})
+                self.reload_items()
+                self._select(item.ident)
+            finished(record)
+            if result is not None:
+                QDesktopServices.openUrl(QUrl.fromLocalFile(result["IMAGE"]))
+
+        return self.dock.run_algorithm(u"Lecture des bords du cliché", "marges",
+                                       {"DOCUMENTS": toolbox.documents_layer([item]),
+                                        "DOSSIER": folder}, done)
 
     def set_busy(self, busy):
         self.run_btn.setEnabled(not busy and self.list.count() > 0)
@@ -290,11 +429,15 @@ class SelectionPanel(QWidget):
         folder = self._ready_outdir()
         if not items or folder is None:
             return
-        options = processing.Options(
-            folder, product=self.product.currentData(),
-            max_size=self.size.currentData(), res=self.resolution.currentData(),
+        self.dock.produce(items,
+                          self._options(folder, self.product.currentData()),
+                          self.add_layers.isChecked())
+
+    def _options(self, folder, product):
+        return processing.Options(
+            folder, product=product, max_size=self.size.currentData(),
+            res=self.resolution.currentData(),
             keep_scan=self.keep_scan.isChecked())
-        self.dock.produce(items, options, self.add_layers.isChecked())
 
     def export_geopackage(self):
         folder = self._ready_outdir()
@@ -318,6 +461,32 @@ class SelectionPanel(QWidget):
             u"Export des emprises", "emprises",
             {"DOCUMENTS": toolbox.documents_layer(self.chosen_items()),
              "FICHIER": path}, done)
+
+    def report_focals(self):
+        folder = self._ready_outdir()
+        if folder is None:
+            return
+        if not os.path.isfile(os.path.join(folder, "focales.csv")):
+            self.dock.warn(u"Aucun relevé dans ce dossier : traitez d'abord "
+                           u"des clichés avec calage.")
+            return
+        target = os.path.join(folder, "signalement")
+
+        def done(result, error, canceled):
+            if error:
+                self.dock.warn(error)
+            if result is None:
+                return
+            if not result["NOMBRE"]:
+                self.dock.status(u"Aucune focale à signaler dans ce dossier.")
+                return
+            self.dock.status(u"%d cliché(s) à signaler : %s"
+                             % (result["NOMBRE"], target))
+            QDesktopServices.openUrl(QUrl.fromLocalFile(target))
+
+        self.dock.run_algorithm(u"Signalement des focales", "signaler",
+                                {"RESULTATS": folder, "SEUIL": 1.0,
+                                 "DOSSIER": target}, done)
 
     def export_pompei(self):
         folder = self._ready_outdir()

@@ -10,7 +10,7 @@
 <body>
 <header><div class="wrap">
 <a class="brand" href="index.html"><img src="images/icon.svg" alt="">Remonter le Temps pour QGIS</a>
-<nav><a href="index.html">Accueil</a><a href="installation.html">Installation</a><a href="tutoriel.html">Tutoriel</a><a href="guide.html">Guide</a><a href="automatisation.html">Automatiser</a><a href="traitements.html" aria-current="page">Traitements</a><a href="https://github.com/IGNF-Xavier/qgis_remonterletemps_pva">GitHub</a></nav>
+<nav><a href="index.html">Accueil</a><a href="installation.html">Installation</a><a href="tutoriel.html">Tutoriel</a><a href="guide.html">Guide</a><a href="automatisation.html">Automatiser</a><a href="traitements.html" aria-current="page">Traitements</a><a href="methode.html">Méthode</a><a href="https://github.com/IGNF-Xavier/qgis_remonterletemps_pva">GitHub</a></nav>
 </div></header>
 <main class="wrap">
 <h1>Traitements et résultats</h1>
@@ -45,7 +45,12 @@
 <p>Le calage n'est retenu que si assez de vignettes concordent (au moins 8, et 20 % de celles essayées), si elles sont réparties sur l'image et si un contrôle sur la photo entière le confirme (ou, à défaut, si une large part des vignettes concorde). Sinon, la position de l'IGN est conservée et un message le dit.</p>
 
 <h3>4. Correction du relief (au choix)</h3>
-<p>Sur une photo, un point haut apparaît repoussé vers l'extérieur. L'extension lit les altitudes du RGE ALTI, estime la hauteur de vol qui explique le mieux les points concordants, puis replace chaque pixel. Il faut au moins 10 points ; à défaut, on obtient la photo recalée. Le modèle suppose une prise de vue verticale et ignore la distorsion de l'objectif : ce n'est pas une orthophotographie photogrammétrique, pour laquelle voir <a href="guide.html#pompei">Pompéi</a>.</p>
+<p>Sur une photo, un point haut apparaît repoussé vers l'extérieur. L'ampleur dépend de la focale de la chambre et de la hauteur de vol. L'extension lit la focale dans la marge du film quand elle y figure, et la compare à la table publiée par l'IGN avec <a href="https://github.com/IGNF/Pompei">Pompéi</a> ; sinon elle prend celle de la table (<a href="guide.html#focale">détail</a>). Elle procède ensuite en deux temps.</p>
+<ul>
+<li><strong>Première correction</strong> : avec les altitudes du RGE ALTI, elle estime la hauteur de vol qui explique le mieux les points concordants, puis replace chaque pixel. La prise de vue est supposée verticale. Il faut au moins 10 points ; à défaut, on obtient la photo recalée.</li>
+<li><strong>Avec le LiDAR HD</strong>, là où il existe : elle reconstitue la position et l'orientation de l'appareil à partir de points pris au sol (bâtiments et arbres sont écartés), puis redresse la photo. Elle compare les deux images sur des zones mises de côté et ne garde la seconde que si elle tombe mieux ; le journal donne les deux chiffres. Comptez environ 2 minutes de plus par cliché.</li>
+</ul>
+<p>Les modèles, les calculs et l'évaluation sur dix clichés sont détaillés sur la page <a href="methode.html">Méthode et calculs</a>. Pour une orthophotographie photogrammétrique, voir <a href="guide.html#pompei">Pompéi</a>.</p>
 
 <h3>5. Écriture</h3>
 <p>GeoTIFF compressé sans perte, fond transparent et pyramides, à la résolution choisie.</p>
@@ -62,7 +67,7 @@
 <figure><a href="images/recalage-avant-apres.jpg"><img src="images/recalage-avant-apres.jpg" alt="Versailles 1952 à la position IGN puis après recalage" loading="lazy"></a><figcaption>Versailles, 1952. Dans chaque vue, la photo à gauche du trait et l'ortho actuelle à droite. À la position de l'IGN, la berge du bassin ne se raccorde pas ; après recalage, elle se raccorde (correction de 36 m et 3,3°, 34 vignettes concordantes sur 36).</figcaption></figure>
 
 <h3 id="relief">En relief : la colline de Fourvière, à Lyon</h3>
-<p>Cliché de 1971 au 1/8 033, 131 m de dénivelé sur l'emprise. L'image est comparée à l'ortho actuelle zone par zone.</p>
+<p>Cliché de 1971 au 1/8 033, 131 m de dénivelé sur l'emprise. L'image est comparée à l'ortho actuelle zone par zone. Les chiffres et vues ci-dessous sont ceux de la première correction seule ; l'apport du LiDAR HD est montré sur la page <a href="methode.html#evaluation">Méthode et calculs</a>.</p>
 <table>
 <tr><th>Écart à l'ortho actuelle</th><th>Position IGN</th><th>Recalée</th><th>Recalée et relief</th></tr>
 <tr><th>Médiane, toute l'image</th><td>103 m</td><td>2,2 m</td><td>1,5 m</td></tr>
@@ -70,14 +75,9 @@
 <tr><th>Médiane, zones les plus hautes ou les plus basses</th><td>100 m</td><td>4,4 m</td><td>1,5 m</td></tr>
 <tr><th>Zones comparables trouvées</th><td>8</td><td>17</td><td>28</td></tr>
 </table>
-<p>Les « zones les plus hautes ou les plus basses » sont à 40 m ou plus de l'altitude moyenne. Ces chiffres ne portent que sur les zones où la comparaison aboutit. Sur des repères isolés au sommet, relevés à l'œil, il reste davantage :</p>
-<table>
-<tr><th>Repère au sommet</th><th>Recalée</th><th>Recalée et relief</th></tr>
-<tr><td>Kiosque octogonal</td><td>environ 15 m</td><td>environ 6 m</td></tr>
-<tr><td>Toit d'un bâtiment à cour, près de la basilique</td><td>environ 29 m</td><td>environ 13 m</td></tr>
-</table>
+<p>Les « zones les plus hautes ou les plus basses » sont à 40 m ou plus de l'altitude moyenne. Ces chiffres ne portent que sur les zones où la comparaison aboutit.</p>
 <figure><a href="images/fourviere-quatre-vues.jpg"><img src="images/fourviere-quatre-vues.jpg" alt="La basilique de Fourvière à la position IGN, recalée, corrigée du relief et aujourd'hui" loading="lazy"></a><figcaption>La même emprise autour de la basilique ; la croix jaune est au même endroit dans les quatre vues. La position de l'IGN est décalée d'une centaine de mètres.</figcaption></figure>
-<figure><a href="images/fourviere-kiosque.jpg"><img src="images/fourviere-kiosque.jpg" alt="Le kiosque octogonal au nord de la basilique" loading="lazy"></a><figcaption>Le kiosque octogonal, en dessous de la croix : la correction du relief le rapproche de sa place actuelle. En haut à gauche, à la position de l'IGN, on est encore dans les bois.</figcaption></figure>
+<figure><a href="images/fourviere-immeuble.jpg"><img src="images/fourviere-immeuble.jpg" alt="Un immeuble de Fourvière recalé, puis corrigé du relief, et aujourd'hui" loading="lazy"></a><figcaption>Un immeuble à l'ouest de la basilique ; la croix est au même endroit dans les trois vues. Sans la correction du relief, il tombe à une trentaine de mètres de sa place ; avec elle, à environ 2 m. C'est l'un des endroits où le gain est le plus fort.</figcaption></figure>
 <p class="note">Les bâtiments hauts restent penchés : la correction utilise le modèle du terrain, pas la hauteur des constructions. Pour un travail au mètre près en terrain accidenté, il faut une orthorectification photogrammétrique.</p>
 <p>Sur un second site en relief (Rouen 1972, 141 m de dénivelé), la médiane passe de 4,0 à 3,5 m avec la correction, et la part des zones à moins de 8 m de 78 à 92 %.</p>
 

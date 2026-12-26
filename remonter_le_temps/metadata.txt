@@ -3,8 +3,17 @@ name=Remonter le Temps - PVA IGN
 qgisMinimumVersion=3.28
 qgisMaximumVersion=4.99
 description=[EXPERIMENTAL] Photos aériennes et cartes anciennes de l'IGN (Remonter le temps) : recherche par lieu, vignettes, téléchargement et calage automatique sur l'ortho actuelle.
-about=Recherche les photos aériennes et les cartes anciennes de la Géoplateforme IGN autour d'un lieu (adresse, clic sur la carte ou centre de la vue), avec rayon et période. Affiche les missions, les vignettes et les emprises, pose une photo sur la carte, compare deux époques (rideau, loupe, côte à côte), gère des sélections rangées en dossiers, puis fabrique les fichiers : GeoTIFF calé sur l'ortho actuelle, corrigé du relief avec le MNT RGE ALTI, JPEG, PNG ou scan d'origine. Exporte aussi les fichiers d'entrée de Pompéi, la chaîne photogrammétrique de l'IGN. Toutes les opérations sont aussi des algorithmes Processing, avec un modèle qui enchaîne recherche, choix et calage. Aucune dépendance à installer.
-version=2.2.1
+about=Recherche les photos aériennes et les cartes anciennes de la Géoplateforme IGN autour d'un lieu (adresse, clic sur la carte ou centre de la vue), avec rayon et période. Affiche les missions, les vignettes et les emprises, pose une photo sur la carte, compare deux époques (rideau, loupe, côte à côte), gère des sélections rangées en dossiers, puis fabrique les fichiers : GeoTIFF calé sur l'ortho actuelle, corrigé du relief avec le RGE ALTI et le LiDAR HD, JPEG, PNG ou scan d'origine. Lit la focale inscrite sur le film, la compare à la table de Pompéi et prépare le signalement des écarts. Exporte aussi les fichiers d'entrée de Pompéi, la chaîne photogrammétrique de l'IGN. Toutes les opérations sont aussi des algorithmes Processing, avec un modèle qui enchaîne recherche, choix et calage. Aucune dépendance à installer.
+version=2.3.0
+changelog=2.3.0
+ - Relief : avec le LiDAR HD, la position et l'orientation de l'appareil sont reconstituées, et l'image n'est gardée que si elle tombe mieux sur des zones de contrôle.
+ - Focale par mission tirée de la table publiée par l'IGN avec Pompéi.
+ - Focale lue dans la marge du film, consignée (GeoTIFF, focales.csv, captures) et affichée.
+ - Focale lisible sur les bords sans lancer le traitement, et imposable cliché par cliché, puis recalcul.
+ - Nouveaux traitements : lire les bords d'un cliché, noter une focale, signaler les focales à vérifier, localiser un lieu.
+ - Modèle « Un lieu à travers le temps » : lecture des bords avant le calage, signalement des écarts après.
+ - Onglet Sélection : les exports sont regroupés sous « Exporter ».
+ - Page « Méthode et calculs » dans la documentation.
 author=Xavier Thauvin
 email=geoplateforme@ign.fr
 tracker=https://github.com/IGNF-Xavier/qgis_remonterletemps_pva/issues

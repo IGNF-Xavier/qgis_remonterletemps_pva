@@ -198,8 +198,18 @@ class Reference(object):
     """Reference preparee : sa FFT et son energie sont reutilisees."""
 
     def __init__(self, img):
-        self.f = features(img)
-        self.h, self.w = self.f.shape
+        self._set(features(img))
+
+    @classmethod
+    def from_features(cls, f):
+        """Reference a partir d'un champ deja calcule (et eventuellement masque)."""
+        ref = cls.__new__(cls)
+        ref._set(f)
+        return ref
+
+    def _set(self, f):
+        self.f = f
+        self.h, self.w = f.shape
         self._cache = {}
 
     def _spectra(self, shape):

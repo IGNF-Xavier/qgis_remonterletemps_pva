@@ -10,7 +10,7 @@
 <body>
 <header><div class="wrap">
 <a class="brand" href="index.html"><img src="images/icon.svg" alt="">Remonter le Temps pour QGIS</a>
-<nav><a href="index.html">Accueil</a><a href="installation.html">Installation</a><a href="tutoriel.html" aria-current="page">Tutoriel</a><a href="guide.html">Guide</a><a href="automatisation.html">Automatiser</a><a href="traitements.html">Traitements</a><a href="https://github.com/IGNF-Xavier/qgis_remonterletemps_pva">GitHub</a></nav>
+<nav><a href="index.html">Accueil</a><a href="installation.html">Installation</a><a href="tutoriel.html" aria-current="page">Tutoriel</a><a href="guide.html">Guide</a><a href="automatisation.html">Automatiser</a><a href="traitements.html">Traitements</a><a href="methode.html">Méthode</a><a href="https://github.com/IGNF-Xavier/qgis_remonterletemps_pva">GitHub</a></nav>
 </div></header>
 <main class="wrap">
 <h1>Tutoriel : Versailles en 1952</h1>
@@ -50,7 +50,8 @@
 <p>Dans l'onglet <em>Sélection</em>, garder le produit <em>Image calée sur l'ortho actuelle (GeoTIFF)</em> et un pixel de 0,5 m, choisir le dossier de sortie, puis <em>Fabriquer</em>. Le bouton <em>Annuler</em> arrête le traitement à tout moment.</p>
 <figure class="panel"><a href="images/selection.png"><img src="images/selection.png" alt="Onglet Sélection" loading="lazy"></a><figcaption>La sélection et les réglages de fabrication.</figcaption></figure>
 <h2>9. Exporter</h2>
-<p><em>Exporter les emprises</em> écrit un GeoPackage et l'ajoute au projet en contour. <em>Exporter pour Pompéi</em> prépare un fichier par mission et les commandes à lancer.</p>
+<p>Après un traitement avec calage, chaque document indique la focale retenue ; <em>Focale…</em> permet de la contrôler et d'en imposer une autre ; <em>Exporter</em> › <em>Focales à vérifier</em> rassemble les écarts avec la table de Pompéi (<a href="guide.html#focale">détail</a>).</p>
+<p><em>Exporter</em> › <em>Emprises en GeoPackage</em> écrit un fichier et l'ajoute au projet en contour. <em>Chantier Pompéi</em> prépare un fichier par mission et les commandes à lancer.</p>
 
 <h2>10. Les cartes anciennes</h2>
 <p>De retour dans <em>Rechercher</em>, choisir <em>Cartes anciennes</em>, remettre les années à <em>début</em> et <em>2026</em>, puis relancer. Les feuilles de Cassini, d'état-major et des séries suivantes apparaissent avec leur aperçu.</p>

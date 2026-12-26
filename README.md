@@ -34,6 +34,10 @@ clichés, les caler sur la carte et les télécharger, sans quitter QGIS.
   positionné par l'IGN, JPEG, PNG ou scan d'origine.
 - **Exporter** les emprises en GeoPackage, ou les fichiers d'entrée de
   [Pompéi](https://github.com/IGNF/Pompei), la chaîne photogrammétrique de l'IGN.
+- **Lire la focale** inscrite dans la marge du film, la comparer à la table de
+  Pompéi, sans ou avec le traitement ; imposer une autre valeur après contrôle
+  du bord du cliché, recalculer, et préparer le signalement des écarts, captures
+  à l'appui.
 - **Cartes anciennes** : Cassini, état-major et séries suivantes, avec aperçu et
   téléchargement du fichier d'origine.
 
@@ -70,7 +74,8 @@ python scripts/build_zip.py    # -> dist/remonter_le_temps-<version>.zip
 Toutes les opérations sont des algorithmes de la boîte à outils Processing
 (*Remonter le Temps (PVA IGN)*), et le panneau les appelle. Le modèle
 **Un lieu à travers le temps** enchaîne la recherche autour d'un point, le choix
-d'un cliché par période, puis le téléchargement et le calage. Il se lance depuis
+d'un cliché par période, la lecture de la focale sur les bords des films, le
+téléchargement et le calage, puis le signalement des écarts. Il se lance depuis
 la boîte à outils, en traitement par lot ou avec `qgis_process`.
 
 [Page Automatiser](https://ignf-xavier.github.io/qgis_remonterletemps_pva/automatisation.html) ·
@@ -97,6 +102,8 @@ groupes sélectionnés. Les couches du projet ne sont pas modifiées.
 | Image non géoréférencée | JPEG ou PNG, 2000, 4000, 8000 px ou taille d'origine | `images/` |
 | Scan d'origine | TIFF | `scans/` |
 | Export Pompéi | GeoJSON par mission et commandes | `pompei/` |
+| Focales des clichés traités | `focales.csv` et captures du film | `.` et `captures/` |
+| Signalement des focales à vérifier | Tableau, captures et texte de ticket | `signalement/` |
 
 ## Le calage, et ses limites
 
@@ -110,10 +117,16 @@ comparaison n'est pas fiable (campagne sans repères durables, paysage
 entièrement transformé), l'extension **le dit et conserve la position de
 l'IGN**, qui peut être décalée de plusieurs dizaines de mètres.
 
-La correction du relief s'appuie sur le RGE ALTI et sur un modèle simplifié de
-prise de vue : elle réduit les déformations en terrain accidenté, sans égaler
-une orthorectification photogrammétrique. Pour celle-ci (aérotriangulation,
-modèle numérique de surface, mosaïque), utiliser Pompéi.
+La correction du relief s'appuie sur le RGE ALTI et, en métropole, sur le LiDAR
+HD, qui permet de reconstituer la position et l'orientation de l'appareil. La
+focale est lue dans la marge du film quand elle y figure ; sinon elle vient de la
+table par mission publiée par l'IGN avec
+[Pompéi](https://github.com/IGNF/Pompei) (GPL-3.0), embarquée dans l'extension. Une
+valeur du film qui contredit la table est signalée, jamais utilisée. La
+correction réduit les déformations en terrain accidenté, sans égaler une orthorectification
+photogrammétrique. Pour celle-ci (aérotriangulation, modèle numérique de surface,
+mosaïque), utiliser Pompéi. Les modèles, calculs et écarts mesurés sont décrits
+dans [Méthode et calculs](https://ignf-xavier.github.io/qgis_remonterletemps_pva/methode.html).
 
 Les prises de vue obliques ne se calent pas. Les cartes anciennes sont
 téléchargées telles quelles, sans géoréférencement.
@@ -125,7 +138,7 @@ téléchargées telles quelles, sans géoréférencement.
 | Missions, clichés, cartes | WFS `pva:*` et `cartes_anciennes:*` sur `data.geopf.fr/wfs` |
 | Fichiers | `data.geopf.fr/telechargement` |
 | Recherche de lieu | service de géocodage, autocomplétion |
-| Ortho actuelle et relief | WMS `ORTHOIMAGERY.ORTHOPHOTOS` et RGE ALTI, WMTS pour le fond de carte |
+| Ortho actuelle et relief | WMS `ORTHOIMAGERY.ORTHOPHOTOS`, RGE ALTI et LiDAR HD, WMTS pour le fond de carte |
 | Comparaison | WMTS des mosaïques de photos et des cartes historiques |
 
 ## Développement

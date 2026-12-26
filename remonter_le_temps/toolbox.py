@@ -17,16 +17,18 @@ from qgis.core import (
     QgsProcessingOutputMultipleLayers, QgsProcessingOutputNumber,
     QgsProcessingParameterBoolean, QgsProcessingParameterEnum,
     QgsProcessingParameterDefinition, QgsProcessingParameterFeatureSink,
-    QgsProcessingParameterFeatureSource, QgsProcessingParameterFileDestination,
+    QgsProcessingParameterFeatureSource, QgsProcessingParameterFile,
+    QgsProcessingParameterFileDestination,
     QgsProcessingParameterFolderDestination, QgsProcessingParameterNumber,
-    QgsProcessingParameterPoint, QgsProcessingProvider, QgsVectorLayer,
+    QgsProcessingParameterPoint, QgsProcessingParameterString,
+    QgsProcessingProvider, QgsVectorLayer,
     QgsWkbTypes, QgsProcessingOutputRasterLayer, QgsProcessingOutputString,
     QgsFillSymbol, QgsProcessingOutputLayerDefinition, QgsProcessingUtils,
     QgsSingleSymbolRenderer,
 )
 from qgis.PyQt.QtGui import QIcon
 
-from . import catalog, ign_api, processing, store
+from . import catalog, ign_api, processing, signalement, store
 
 PLUGIN_DIR = os.path.dirname(__file__)
 MODEL_DIR = os.path.join(PLUGIN_DIR, "models")
@@ -147,8 +149,12 @@ def _advanced(definition):
 
 def _report_fields():
     fields = QgsFields()
-    for name in ("ident", "mission", "fichier", "niveau", "erreur"):
-        fields.append(QgsField(name, _field_type("text")))
+    for name, kind in (("ident", "text"), ("mission", "text"), ("fichier", "text"),
+                       ("niveau", "text"), ("erreur", "text"),
+                       ("focale_mm", "real"), ("focale_source", "text"),
+                       ("focale_film_mm", "real"), ("focale_pompei_mm", "real"),
+                       ("focale_capture", "text")):
+        fields.append(QgsField(name, _field_type(kind)))
     return fields
 
 
@@ -401,6 +407,125 @@ class ChooseAlgorithm(_Base):
         return {"CHOIX": sink_id, "NOMBRE": len(rows)}
 
 
+def _focals(text):
+    """« identifiant=152,53;autre=210 » en dictionnaire."""
+    out = {}
+    for part in (text or u"").split(";"):
+        if not part.strip():
+            continue
+        name, _equal, value = part.rpartition("=")
+        try:
+            out[name.strip()] = float(value.strip().replace(",", "."))
+        except ValueError:
+            raise QgsProcessingException(u"Focale illisible : %s" % part)
+    return out
+
+
+class EdgesAlgorithm(_Base):
+
+    INPUT = "DOCUMENTS"
+
+    def name(self):
+        return "marges"
+
+    def displayName(self):
+        return u"Lire les bords d'un cliché"
+
+    def shortHelpString(self):
+        return (u"Écrit, pour chaque cliché, une image des quatre marges du "
+                u"film et y lit la focale, sans fabriquer d'autre produit ni "
+                u"télécharger le scan complet. La valeur lue est comparée à la "
+                u"table de Pompéi et notée dans focales.csv. L'image permet "
+                u"aussi de relever à l'œil la focale, l'altitude ou l'heure. "
+                u"Les valeurs renvoyées sont celles du premier cliché.")
+
+    def initAlgorithm(self, config=None):
+        self.addParameter(QgsProcessingParameterFeatureSource(
+            "DOCUMENTS", u"Clichés",
+            [QgsProcessing.SourceType.TypeVectorPolygon]))
+        self.addParameter(QgsProcessingParameterFolderDestination(
+            "DOSSIER", u"Dossier de sortie"))
+        self.addOutput(QgsProcessingOutputString("IMAGE", u"Image écrite"))
+        self.addOutput(QgsProcessingOutputNumber(
+            "FOCALE_FILM", u"Focale lue sur le film (mm, 0 si rien)"))
+        self.addOutput(QgsProcessingOutputNumber(
+            "FOCALE_POMPEI", u"Focale de la table (mm, 0 si absente)"))
+        self.addOutput(QgsProcessingOutputString("SOURCE", u"Valeur à retenir"))
+        self.addOutput(QgsProcessingOutputString("CAPTURE", u"Capture de la focale"))
+
+    def processAlgorithm(self, parameters, context, feedback):
+        folder = self.parameterAsString(parameters, "DOSSIER", context)
+        written, first, errors = [], None, []
+        rep = processing.Reporter(say=feedback.pushInfo,
+                                  canceled=feedback.isCanceled)
+        for item in self.items:
+            if feedback.isCanceled():
+                break
+            if item.is_photo and not item.digital:
+                try:
+                    path, record = processing.edges(item, folder, rep)
+                except processing.Canceled:
+                    break
+                except Exception as exc:  # noqa: BLE001 - le suivant continue
+                    errors.append(u"%s : %s" % (item.label(), exc))
+                    feedback.reportError(errors[-1])
+                    continue
+                written.append(path)
+                first = first or record
+                feedback.pushInfo(path)
+        if not written and errors:
+            raise QgsProcessingException(errors[0])
+        if not written:
+            feedback.pushInfo(u"Aucun cliché argentique : rien à lire.")
+        first = first or {"focale_film": 0, "focale_pompei": 0, "source": u"",
+                          "capture": u""}
+        capture = first["capture"]
+        return {"DOSSIER": folder, "IMAGE": written[0] if written else u"",
+                "FOCALE_FILM": first["focale_film"] or 0,
+                "FOCALE_POMPEI": first["focale_pompei"] or 0,
+                "SOURCE": first["source"],
+                "CAPTURE": os.path.join(folder, capture) if capture else u""}
+
+
+class NoteAlgorithm(_Base):
+
+    INPUT = "DOCUMENTS"
+
+    def name(self):
+        return "noter"
+
+    def displayName(self):
+        return u"Noter la focale relevée sur un cliché"
+
+    def shortHelpString(self):
+        return (u"Inscrit dans focales.csv la focale relevée à l'œil sur les "
+                u"bords d'un cliché, sans refabriquer l'image, pour qu'elle "
+                u"puisse être signalée. 0 revient à la valeur lue "
+                u"automatiquement.")
+
+    def initAlgorithm(self, config=None):
+        self.addParameter(QgsProcessingParameterFeatureSource(
+            "DOCUMENTS", u"Clichés",
+            [QgsProcessing.SourceType.TypeVectorPolygon]))
+        self.addParameter(QgsProcessingParameterNumber(
+            "FOCALE", u"Focale relevée (mm, 0 = lecture automatique)",
+            type=QgsProcessingParameterNumber.Type.Double,
+            defaultValue=0.0, minValue=0.0, maxValue=1000.0))
+        self.addParameter(QgsProcessingParameterFolderDestination(
+            "DOSSIER", u"Dossier de sortie"))
+        self.addOutput(QgsProcessingOutputNumber("NOMBRE", u"Clichés notés"))
+
+    def processAlgorithm(self, parameters, context, feedback):
+        folder = self.parameterAsString(parameters, "DOSSIER", context)
+        focal = self.parameterAsDouble(parameters, "FOCALE", context)
+        count = 0
+        for item in self.items:
+            if item.is_photo and not item.digital:
+                processing.note_choice(item, round(focal, 2) or None, folder)
+                count += 1
+        return {"DOSSIER": folder, "NOMBRE": count}
+
+
 class ProduceAlgorithm(_Base):
 
     INPUT = "DOCUMENTS"
@@ -438,6 +563,12 @@ class ProduceAlgorithm(_Base):
         self.addParameter(_advanced(QgsProcessingParameterBoolean(
             "NORD_EN_HAUT", u"JPEG et PNG : tourner pour mettre le nord en haut",
             True)))
+        self.addParameter(_advanced(QgsProcessingParameterNumber(
+            "FOCALE", u"Focale imposée à tous les clichés (mm, 0 = automatique)",
+            QgsProcessingParameterNumber.Type.Double, 0.0, minValue=0.0)))
+        self.addParameter(_advanced(QgsProcessingParameterString(
+            "FOCALES", u"Focales imposées cliché par cliché "
+            u"(identifiant=mm;…)", u"", optional=True)))
         self.addParameter(QgsProcessingParameterBoolean(
             "CHARGER", u"Ajouter les images calées au projet", True))
         self.addParameter(QgsProcessingParameterFolderDestination(
@@ -463,18 +594,27 @@ class ProduceAlgorithm(_Base):
             max_size=self.parameterAsInt(parameters, "GRAND_COTE", context),
             res=self.parameterAsDouble(parameters, "PIXEL", context) or None,
             keep_scan=self.parameterAsBool(parameters, "GARDER_SCAN", context),
-            north_up=self.parameterAsBool(parameters, "NORD_EN_HAUT", context))
+            north_up=self.parameterAsBool(parameters, "NORD_EN_HAUT", context),
+            focal=self.parameterAsDouble(parameters, "FOCALE", context) or None,
+            focals=_focals(self.parameterAsString(parameters, "FOCALES",
+                                                  context)))
 
         items = self.items
         report, report_id = self.parameterAsSink(
             parameters, "BILAN", context, _report_fields(),
             QgsWkbTypes.Type.NoGeometry, QgsCoordinateReferenceSystem())
 
-        def note(item, path, level, error):
+        def note(item, path, level, error, record=None):
             if report is None:
                 return
+            record = record or {}
             row = QgsFeature(_report_fields())
-            row.setAttributes([item.ident, item.dataset, path, level, error])
+            row.setAttributes([item.ident, item.dataset, path, level, error,
+                               record.get("focale"), record.get("source"),
+                               record.get("focale_film"),
+                               record.get("focale_pompei"),
+                               os.path.join(folder, record["capture"])
+                               if record.get("capture") else u""])
             report.addFeature(row, QgsFeatureSink.Flag.FastInsert)
 
         if not items:
@@ -501,7 +641,7 @@ class ProduceAlgorithm(_Base):
                 note(item, u"", u"", str(exc))
                 continue
             produced += 1
-            note(item, path, level or u"", u"")
+            note(item, path, level or u"", u"", reporter.record)
             if level in (processing.MATCHED, processing.RELIEF):
                 matched += 1
             if level in geo:
@@ -639,6 +779,79 @@ class PompeiAlgorithm(_Base):
         return {"DOSSIER": folder, "MISSIONS": len(missions)}
 
 
+class LocateAlgorithm(_Base):
+
+    def name(self):
+        return "localiser"
+
+    def displayName(self):
+        return u"Localiser un lieu par son nom"
+
+    def shortHelpString(self):
+        return (u"Cherche une adresse ou un nom de lieu avec le géocodage de "
+                u"la Géoplateforme et rend le premier résultat, sous la forme "
+                u"d'un point utilisable par « Rechercher des photos ».")
+
+    def initAlgorithm(self, config=None):
+        self.addParameter(QgsProcessingParameterString(
+            "TEXTE", u"Adresse ou lieu"))
+        self.addOutput(QgsProcessingOutputString("LIEU", u"Point trouvé"))
+        self.addOutput(QgsProcessingOutputString("NOM", u"Libellé trouvé"))
+
+    def processAlgorithm(self, parameters, context, feedback):
+        text = self.parameterAsString(parameters, "TEXTE", context).strip()
+        results = ign_api.geocode(text, 1)
+        if not results:
+            raise QgsProcessingException(u"Aucun lieu trouvé pour « %s »." % text)
+        label, lon, lat = results[0]
+        feedback.pushInfo(label)
+        return {"LIEU": u"%.7f,%.7f [EPSG:4326]" % (lon, lat), "NOM": label}
+
+
+class ReportAlgorithm(_Base):
+
+    def name(self):
+        return "signaler"
+
+    def displayName(self):
+        return u"Signaler des focales à vérifier (Pompéi)"
+
+    def shortHelpString(self):
+        return (u"À partir d'un dossier d'images traitées, rassemble les "
+                u"clichés dont la focale lue sur le film diffère de celle de "
+                u"la table Pompéi : un tableau, les captures du film et un "
+                u"texte à coller dans un ticket. Rien n'est envoyé.")
+
+    def initAlgorithm(self, config=None):
+        self.addParameter(QgsProcessingParameterFile(
+            "RESULTATS", u"Dossier des images traitées",
+            behavior=QgsProcessingParameterFile.Behavior.Folder))
+        self.addParameter(QgsProcessingParameterNumber(
+            "SEUIL", u"Écart minimal avec la table (mm)",
+            type=QgsProcessingParameterNumber.Type.Double,
+            defaultValue=1.0, minValue=0.0))
+        self.addParameter(QgsProcessingParameterFolderDestination(
+            "DOSSIER", u"Dossier du signalement"))
+        self.addOutput(QgsProcessingOutputNumber("NOMBRE", u"Clichés signalés"))
+
+    def processAlgorithm(self, parameters, context, feedback):
+        source = self.parameterAsString(parameters, "RESULTATS", context)
+        target = self.parameterAsString(parameters, "DOSSIER", context)
+        threshold = self.parameterAsDouble(parameters, "SEUIL", context)
+        if not os.path.isfile(os.path.join(source, "focales.csv")):
+            feedback.pushInfo(u"Aucune focale relevée dans ce dossier : rien "
+                              u"à signaler.")
+            return {"DOSSIER": target, "NOMBRE": 0}
+        count = signalement.write(source, target, threshold)
+        if count:
+            feedback.pushInfo(u"%d cliché(s) à signaler. Relisez "
+                              u"signalement.md, collez-le dans un ticket et "
+                              u"glissez-y les captures." % count)
+        else:
+            feedback.pushInfo(u"Aucune focale à signaler.")
+        return {"DOSSIER": target, "NOMBRE": count}
+
+
 class RltProvider(QgsProcessingProvider):
 
     def id(self):
@@ -653,7 +866,9 @@ class RltProvider(QgsProcessingProvider):
     def loadAlgorithms(self):
         for algorithm in (SearchAlgorithm(), NeighboursAlgorithm(),
                           ChooseAlgorithm(), ProduceAlgorithm(), PlaceAlgorithm(),
-                          FootprintsAlgorithm(), PompeiAlgorithm()):
+                          FootprintsAlgorithm(), PompeiAlgorithm(),
+                          ReportAlgorithm(), EdgesAlgorithm(), NoteAlgorithm(),
+                          LocateAlgorithm()):
             self.addAlgorithm(algorithm)
         # les modeles livres avec l'extension : leurs etapes ne se resolvent
         # que si le fournisseur est deja inscrit, d'ou le second chargement

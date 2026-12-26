@@ -331,19 +331,19 @@ class SearchPanel(QWidget):
             self.search()
             return
 
-        def done(results, error, canceled):
+        def done(result, error, canceled):
             if error:
                 self.dock.warn(u"Géocodage : %s" % error)
-            elif not canceled and results:
-                label, lon, lat = results[0]
+            elif not canceled and result is not None:
+                label = result["NOM"]
+                lon, lat = (float(v) for v in result["LIEU"].split()[0].split(","))
                 self._places[label] = (lon, lat)
                 self.place.setText(label)
                 self.set_centre(lon, lat, label, zoom=True)
                 self.search()
-            elif not canceled:
-                self.dock.warn(u"Aucun lieu trouvé pour « %s »." % text)
 
-        self.dock.run(u"Recherche du lieu", lambda _rep: ign_api.geocode(text, 1), done)
+        self.dock.run_algorithm(u"Recherche du lieu", "localiser",
+                                {"TEXTE": text}, done)
 
     # -------------------------------------------------------------- recherche
     def search(self):

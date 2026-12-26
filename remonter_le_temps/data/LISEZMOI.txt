@@ -1,0 +1,19 @@
+focales.csv.gz : focale, pixel au sol et pas de numérisation par mission aérienne.
+
+Source : IGNF/Pompei, pompei/scripts/export_focales.json
+         https://github.com/IGNF/Pompei
+         version e9a77be4416e (19 février 2026)
+         © Institut national de l'information géographique et forestière
+Licence : GPL-3.0, comme la présente extension.
+
+Seules les missions dont la focale est renseignée sont reprises.
+Reconstruction : python scripts/build_focales.py export_focales.json
+
+
+chiffres.npz : modèles de chiffres pour lire la focale dans les marges des
+clichés (margins.py).
+
+Source : caractères découpés dans les marges de sept clichés argentiques de
+         la photothèque de l'IGN, © IGN, Licence Ouverte Etalab 2.0.
+
+Reconstruction : python-qgis scripts/build_chiffres.py <dossier des scans>

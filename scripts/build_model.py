@@ -14,6 +14,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from qgis.core import (  # noqa: E402
     QgsApplication, QgsProcessingModelAlgorithm, QgsProcessingModelChildAlgorithm,
+    QgsProcessingModelChildDependency,
     QgsProcessingModelChildParameterSource, QgsProcessingModelOutput,
     QgsProcessingModelParameter, QgsProcessingParameterEnum,
     QgsProcessingParameterFile, QgsProcessingParameterNumber,
@@ -84,7 +85,11 @@ def from_child(child, output):
     return [QgsProcessingModelChildParameterSource.fromChildOutput(child, output)]
 
 
-def step(algorithm, ident, title, y, sources, note):
+def expression(text):
+    return [QgsProcessingModelChildParameterSource.fromExpression(text)]
+
+
+def step(algorithm, ident, title, y, sources, note, after=()):
     child = QgsProcessingModelChildAlgorithm(algorithm)
     child.setChildId(ident)
     child.setDescription(title)
@@ -95,6 +100,8 @@ def step(algorithm, ident, title, y, sources, note):
     comment.setDescription(note)
     comment.setPosition(QPointF(800, y))
     child.setComment(comment)
+    if after:
+        child.setDependencies([QgsProcessingModelChildDependency(c) for c in after])
     model.addChildAlgorithm(child)
 
 
@@ -107,12 +114,20 @@ step("rlt:choisir", "choix", u"2. Choisir les clichés", 290, {
     "DOCUMENTS": from_child("recherche", "DOCUMENTS"),
     "GROUPE": from_input("GROUPE"), "MAXIMUM": from_input("MAXIMUM"),
 }, u"Le cliché le mieux centré de chaque période.")
-step("rlt:produire", "production", u"3. Télécharger et caler", 450, {
+step("rlt:marges", "lecture", u"3. Lire les bords du film", 450, {
+    "DOCUMENTS": from_child("choix", "CHOIX"), "DOSSIER": from_input("DOSSIER"),
+}, u"La focale inscrite sur le film et une image des marges, avant de caler.")
+step("rlt:produire", "production", u"4. Télécharger et caler", 610, {
     "DOCUMENTS": from_child("choix", "CHOIX"),
     "PRODUIT": from_input("PRODUIT"), "DOSSIER": from_input("DOSSIER"),
     "GRAND_COTE": static(4000), "PIXEL": static(0.0),
     "GARDER_SCAN": static(False), "CHARGER": static(True),
-}, u"Calage sur l'ortho et ajout au projet.")
+}, u"Calage sur l'ortho et ajout au projet.", after=("lecture",))
+step("rlt:signaler", "signalement", u"5. Signaler les écarts", 770, {
+    "RESULTATS": from_input("DOSSIER"), "SEUIL": static(1.0),
+    "DOSSIER": expression("@DOSSIER || '/signalement'"),
+}, u"Les focales du film qui contredisent la table de Pompéi.",
+     after=("production",))
 
 output = QgsProcessingModelOutput("EMPRISES")
 output.setChildId("choix")
@@ -127,13 +142,15 @@ model.setParameterOrder([definition.name() for definition, _ in inputs])
 
 model.setHelpContent({
     "ALG_DESC": u"Cherche les photos aériennes de l'IGN autour d'un lieu, garde "
-                u"un cliché par période, puis les télécharge et les cale sur "
-                u"l'ortho actuelle. Le projet reçoit les emprises et les images, "
-                u"de quoi comparer les époques.",
+                u"un cliché par période, lit la focale sur les bords des films, "
+                u"les télécharge et les cale sur l'ortho actuelle, puis signale "
+                u"les focales qui contredisent la table de Pompéi. Le projet "
+                u"reçoit les emprises et les images, de quoi comparer les "
+                u"époques.",
     "SHORT_DESC": u"Une série de photos anciennes calées pour un lieu.",
     "HELP_URL": toolbox.HELP_URL,
     "ALG_CREATOR": u"Xavier Thauvin",
-    "ALG_VERSION": "1.0",
+    "ALG_VERSION": "1.1",
 })
 
 if not model.toFile(DEST):

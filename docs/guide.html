@@ -10,7 +10,7 @@
 <body>
 <header><div class="wrap">
 <a class="brand" href="index.html"><img src="images/icon.svg" alt="">Remonter le Temps pour QGIS</a>
-<nav><a href="index.html">Accueil</a><a href="installation.html">Installation</a><a href="tutoriel.html">Tutoriel</a><a href="guide.html" aria-current="page">Guide</a><a href="automatisation.html">Automatiser</a><a href="traitements.html">Traitements</a><a href="https://github.com/IGNF-Xavier/qgis_remonterletemps_pva">GitHub</a></nav>
+<nav><a href="index.html">Accueil</a><a href="installation.html">Installation</a><a href="tutoriel.html">Tutoriel</a><a href="guide.html" aria-current="page">Guide</a><a href="automatisation.html">Automatiser</a><a href="traitements.html">Traitements</a><a href="methode.html">Méthode</a><a href="https://github.com/IGNF-Xavier/qgis_remonterletemps_pva">GitHub</a></nav>
 </div></header>
 <main class="wrap">
 <h1>Guide d'utilisation</h1>
@@ -31,7 +31,7 @@
 <table>
 <tr><th>Produit</th><th>Contenu</th><th>Sous-dossier</th></tr>
 <tr><td>Calée sur l'ortho actuelle</td><td>GeoTIFF ajusté par comparaison avec l'ortho.</td><td><code>calages/</code></td></tr>
-<tr><td>Calée et corrigée du relief</td><td>GeoTIFF redressé avec le RGE ALTI.</td><td><code>calages/</code></td></tr>
+<tr><td>Calée et corrigée du relief</td><td>GeoTIFF redressé avec les altitudes de l'IGN (RGE ALTI, LiDAR HD).</td><td><code>calages/</code></td></tr>
 <tr><td>Positionnée par l'IGN</td><td>GeoTIFF placé d'après les métadonnées, sans ajustement.</td><td><code>calages/</code></td></tr>
 <tr><td>JPEG ou PNG</td><td>Sans géoréférencement, grand côté au choix.</td><td><code>images/</code></td></tr>
 <tr><td>Scan d'origine</td><td>Le TIFF diffusé par l'IGN.</td><td><code>scans/</code></td></tr>
@@ -67,8 +67,33 @@
 <p class="note">Les paysages entièrement transformés, les grandes cultures et les forêts offrent peu de repères durables : le calage peut y être refusé. La position de l'IGN peut alors être décalée de plusieurs dizaines de mètres.</p>
 
 <h3>Correction du relief</h3>
-<p>Elle demande assez de points d'appui et s'appuie sur un modèle simplifié de la prise de vue. Elle réduit les déformations en terrain accidenté, sans égaler une orthorectification photogrammétrique.</p>
+<p>La focale de la chambre vient de la marge du film quand elle s'y lit, sinon de la table que l'IGN publie avec Pompéi (voir <a href="#focale">La focale</a>). La correction demande assez de points d'appui. En métropole, là où le LiDAR HD existe, l'extension reconstitue en plus la position et l'orientation de l'appareil, et garde cette seconde image seulement si elle tombe mieux sur des zones de contrôle (environ 2 minutes de plus par cliché). La correction réduit les déformations en terrain accidenté, sans égaler une orthorectification photogrammétrique : les bâtiments restent penchés.</p>
 <p>Le détail des traitements et les écarts mesurés, dont un exemple sur la colline de Fourvière, sont sur la page <a href="traitements.html">Traitements et résultats</a>.</p>
+
+<h2 id="focale">La focale, et le signalement des écarts</h2>
+<video controls preload="metadata" poster="images/affiche-focale.jpg">
+<source src="videos/focale.mp4" type="video/mp4">
+<a href="videos/focale.mp4">Télécharger la vidéo</a>
+</video>
+<p class="note">Une minute et demie, sous-titrée et sans son : lire la focale sur les bords, la corriger, la signaler, recalculer.</p>
+<p>Beaucoup de chambres photographient leur focale à côté de l'image : sur le cartouche du compteur de vues, sur une réglette ou autour du niveau à bulle. L'extension la lit quand elle cale un cliché, sans rien installer de plus, et la compare à la table de Pompéi.</p>
+<table>
+<tr><th>Ce que dit le film</th><th>Valeur utilisée</th></tr>
+<tr><td>La même chose que la table, à 3 % près</td><td>Celle du film, plus précise (209,94 au lieu de 210)</td></tr>
+<tr><td>Autre chose</td><td>Celle de la table ; l'écart est signalé comme à vérifier</td></tr>
+<tr><td>Rien de lisible</td><td>Celle de la table ; si la mission n'y est pas, la focale est estimée</td></tr>
+</table>
+<p>Le résultat apparaît dans le journal, sous chaque document de l'onglet Sélection, dans le bilan du traitement et dans les métadonnées du GeoTIFF. Le dossier de sortie reçoit aussi <code>focales.csv</code>, avec une ligne par cliché traité, et <code>captures/</code>, avec l'extrait du film où la valeur a été lue. Ouvrez la capture avant de vous fier à une valeur à vérifier.</p>
+<h3>Vérifier et imposer une valeur</h3>
+<p>Un cliché dont le film contredit la table porte la mention <em>⚠ focale à vérifier</em>. Sélectionnez-le puis <em>Focale…</em> (ou clic droit) : la fenêtre montre l'extrait du film, la valeur lue et celle de Pompéi.</p>
+<ul>
+<li><em>Lire et voir les bords du cliché</em> lit la focale sur les quatre marges du film et les ouvre pour un contrôle à l'œil, sans lancer le traitement ni télécharger le scan complet. La valeur lue et sa capture s'affichent dans la fenêtre.</li>
+<li>Choisissez la valeur du film, celle de la table, ou saisissez celle que vous lisez, avec un point ou une virgule. Le choix automatique reste proposé.</li>
+<li><em>Recalculer le relief</em> refait l'image de ce cliché avec la valeur choisie. Elle porte un nom distinct (<code>…_relief_f15253.tif</code>) et s'ajoute au projet à côté de la précédente, pour les comparer.</li>
+<li><em>Enregistrer</em> garde la valeur pour la prochaine fabrication et la note dans <code>focales.csv</code> : elle peut être signalée sans refaire l'image.</li>
+</ul>
+<h3>Signaler les écarts à Pompéi</h3>
+<p><em>Exporter</em> › <em>Focales à vérifier, pour Pompéi…</em> rassemble dans <code>signalement/</code> les clichés dont la focale relevée s'écarte de la table de plus de 1 mm, ou dont la mission n'y figure pas : un tableau (<code>ecarts_focales.csv</code>), les captures et un texte (<code>signalement.md</code>) à coller dans un <a href="https://github.com/IGNF/Pompei/issues">ticket Pompéi</a>. Les valeurs que vous avez imposées y sont notées comme relevées à l'œil. Rien n'est envoyé : relisez, collez, glissez les captures dans le ticket. Le traitement <code>rlt:signaler</code> permet de changer le seuil de 1 mm.</p>
 
 <h2 id="pompei">Aller plus loin avec Pompéi</h2>
 <p><a href="https://github.com/IGNF/Pompei">Pompéi</a> est la chaîne photogrammétrique de l'IGN (aérotriangulation, modèle de surface, mosaïque). Elle s'exécute à part, dans un conteneur Docker. L'export de l'extension produit, pour chaque mission, le fichier de sélection qu'attend son script de récupération des images, et la commande à lancer. Il faut au moins deux clichés qui se recouvrent.</p>

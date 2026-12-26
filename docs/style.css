@@ -9,6 +9,7 @@ header .wrap { display:flex; flex-wrap:wrap; gap:.4rem 1.6rem; align-items:cente
 header .brand { display:flex; gap:.6rem; align-items:center; font-weight:600; margin-right:auto; }
 header img { width:28px; height:28px; }
 header a { color:#fff; text-decoration:none; }
+header nav { display:flex; flex-wrap:wrap; }
 header nav a { margin-right:1.1rem; opacity:.82; }
 header nav a[aria-current="page"], header nav a:hover { opacity:1; text-decoration:underline; text-underline-offset:5px; }
 .wrap { max-width:60rem; margin:0 auto; padding:0 1.2rem; }
@@ -33,3 +34,5 @@ code { background:var(--soft); padding:.1rem .3rem; border-radius:4px; font-size
 .note { background:var(--soft); border-left:4px solid var(--accent); padding:.7rem 1rem; border-radius:0 6px 6px 0; }
 footer { border-top:1px solid var(--line); color:var(--muted); font-size:.9rem; }
 footer .wrap { padding-block:1.2rem; }
+.toc { display:flex; flex-wrap:wrap; gap:.3rem 1.1rem; margin:1.2rem 0; font-size:.95rem; }
+.eq { overflow-x:auto; padding:.3rem 0; font-size:1.05rem; }
