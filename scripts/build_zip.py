@@ -14,7 +14,6 @@ Le README et la licence du depot sont copies dans l'extension.
 import argparse
 import os
 import re
-import shutil
 import sys
 import zipfile
 
@@ -65,11 +64,6 @@ def main():
 
     size = os.path.getsize(dest) / 1024.0
     print("OK  %s  (%.0f Ko)" % (dest, size))
-
-    # copie pratique a nom fixe, pour les liens permanents
-    latest = os.path.join(args.outdir, "%s.zip" % PKG)
-    shutil.copyfile(dest, latest)
-    print("OK  %s" % latest)
 
 
 if __name__ == "__main__":
