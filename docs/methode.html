@@ -16,7 +16,7 @@
 <h1>Méthode et calculs</h1>
 <p class="lead">Comment une photo aérienne ancienne est géoréférencée puis redressée : modèles, observations, estimateurs, seuils et évaluation. Cette page s'adresse aux photogrammètres et géomaticiens ; pour une présentation courte, voir <a href="traitements.html">Traitements et résultats</a>.</p>
 
-<p>En bref : un cliché isolé, sans certificat de chambre ni points d'appui levés. La focale est lue sur le film ou, à défaut, tirée de la table par mission publiée par l'IGN. L'orientation externe est estimée par relèvement spatial sur des points appariés automatiquement entre le cliché et l'ortho actuelle, avec les altitudes du LiDAR HD. Ce n'est ni une aérotriangulation ni une orthophotographie vraie.</p>
+<p>En bref : un cliché isolé, sans certificat de chambre ni points d'appui levés. La focale est lue sur le film ou, à défaut, tirée de la table par mission publiée par l'IGN. L'orientation externe est estimée par relèvement spatial sur des points appariés automatiquement entre le cliché et l'ortho actuelle, avec les altitudes du <a href="https://www.ign.fr/institut/programme-lidar-hd-vers-une-nouvelle-cartographie-3d-du-territoire">LiDAR HD</a>. Ce n'est ni une aérotriangulation ni une orthophotographie vraie.</p>
 
 <nav class="toc" aria-label="Sommaire">
 <a href="#chaine">La chaîne</a><a href="#donnees">Données et notations</a><a href="#preparation">Préparation</a><a href="#appariement">Appariement d'images</a><a href="#similitude">Recalage plan</a><a href="#hauteur">Relief par la hauteur de vol</a><a href="#releve">Relèvement spatial</a><a href="#controle">Contrôle et choix</a><a href="#ecriture">Rééchantillonnage</a><a href="#evaluation">Évaluation</a><a href="#limites">Limites</a><a href="#code">Code source</a>
@@ -920,6 +920,6 @@
 </table>
 <p>Les calculs n'utilisent que NumPy et GDAL, fournis avec QGIS.</p>
 </main>
-<footer><div class="wrap">Extension libre sous licence GPL-3.0. Données et fonds de carte © IGN, Géoplateforme.</div></footer>
+<footer><div class="wrap">Extension libre sous licence GPL-3.0. Données et fonds de carte © IGN, Géoplateforme. <a href="index.html#sources">Données et outils utilisés</a></div></footer>
 </body>
 </html>

@@ -117,8 +117,8 @@ comparaison n'est pas fiable (campagne sans repères durables, paysage
 entièrement transformé), l'extension **le dit et conserve la position de
 l'IGN**, qui peut être décalée de plusieurs dizaines de mètres.
 
-La correction du relief s'appuie sur le RGE ALTI et, en métropole, sur le LiDAR
-HD, qui permet de reconstituer la position et l'orientation de l'appareil. La
+La correction du relief s'appuie sur le RGE ALTI et, en métropole, sur le [LiDAR
+HD](https://www.ign.fr/institut/programme-lidar-hd-vers-une-nouvelle-cartographie-3d-du-territoire), qui permet de reconstituer la position et l'orientation de l'appareil. La
 focale est lue dans la marge du film quand elle y figure ; sinon elle vient de la
 table par mission publiée par l'IGN avec
 [Pompéi](https://github.com/IGNF/Pompei) (GPL-3.0), embarquée dans l'extension. Une
@@ -173,3 +173,15 @@ pousser un tag `vX.Y.Z` ; la CI construit le ZIP et crée la release.
 Code : GPL-3.0, comme QGIS (voir `LICENSE`). Données : © IGN, Géoplateforme.
 Les accès aux services PVA s'appuient sur ceux de
 [IGNF/Pompei](https://github.com/IGNF/Pompei) (GPL-3.0).
+
+Données et outils utilisés :
+
+- [Remonter le temps](https://remonterletemps.ign.fr) : le site de l'IGN dont l'extension reprend les photos aériennes et les cartes anciennes.
+- [Géoplateforme](https://www.ign.fr/geoplateforme) : les services qui diffusent les missions, les clichés, les scans, les fonds de carte et la recherche de lieu.
+- [BD ORTHO](https://geoservices.ign.fr/bdortho) : l'ortho actuelle, référence du calage.
+- [LiDAR HD](https://www.ign.fr/institut/programme-lidar-hd-vers-une-nouvelle-cartographie-3d-du-territoire) : le sol et la hauteur de ce qui le dépasse, pour reconstituer la prise de vue et corriger le relief.
+- [RGE ALTI](https://geoservices.ign.fr/rgealti) : le modèle de terrain de la correction du relief par la hauteur de vol.
+- [Pompéi](https://github.com/IGNF/Pompei) : la table des focales par mission ; l'outil à utiliser pour calculer une orthophoto.
+- [QGIS](https://qgis.org) : le logiciel hôte et sa boîte à outils Processing.
+- [GDAL](https://gdal.org) : la lecture, l'écriture et la géométrie des images, avec QGIS.
+- [NumPy](https://numpy.org) : les calculs, avec QGIS.

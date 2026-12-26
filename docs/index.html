@@ -35,7 +35,19 @@
 <tr><th>Cartes anciennes</th><td>Cassini, état-major et séries suivantes : aperçu et téléchargement.</td></tr>
 </table>
 <figure><a href="images/carte-recalee.jpg"><img src="images/carte-recalee.jpg" alt="Photo de 1952 calée à Versailles" loading="lazy"></a><figcaption>Une photo du 27 août 1952 calée sur l'ortho actuelle, à Versailles.</figcaption></figure>
+<h2 id="sources">Données et outils utilisés</h2>
+<table>
+<tr><th><a href="https://remonterletemps.ign.fr">Remonter le temps</a></th><td>Le site de l'IGN dont l'extension reprend les photos aériennes et les cartes anciennes.</td></tr>
+<tr><th><a href="https://www.ign.fr/geoplateforme">Géoplateforme</a></th><td>Les services qui diffusent les missions, les clichés, les scans, les fonds de carte et la recherche de lieu.</td></tr>
+<tr><th><a href="https://geoservices.ign.fr/bdortho">BD ORTHO</a></th><td>L'ortho actuelle, référence du calage.</td></tr>
+<tr><th><a href="https://www.ign.fr/institut/programme-lidar-hd-vers-une-nouvelle-cartographie-3d-du-territoire">LiDAR HD</a></th><td>Le sol et la hauteur de ce qui le dépasse, pour reconstituer la prise de vue et corriger le relief.</td></tr>
+<tr><th><a href="https://geoservices.ign.fr/rgealti">RGE ALTI</a></th><td>Le modèle de terrain de la correction du relief par la hauteur de vol.</td></tr>
+<tr><th><a href="https://github.com/IGNF/Pompei">Pompéi</a></th><td>La table des focales par mission ; l'outil à utiliser pour calculer une orthophoto.</td></tr>
+<tr><th><a href="https://qgis.org">QGIS</a></th><td>Le logiciel hôte et sa boîte à outils Processing.</td></tr>
+<tr><th><a href="https://gdal.org">GDAL</a></th><td>La lecture, l'écriture et la géométrie des images, avec QGIS.</td></tr>
+<tr><th><a href="https://numpy.org">NumPy</a></th><td>Les calculs, avec QGIS.</td></tr>
+</table>
 </main>
-<footer><div class="wrap">Extension libre sous licence GPL-3.0. Données et fonds de carte © IGN, Géoplateforme.</div></footer>
+<footer><div class="wrap">Extension libre sous licence GPL-3.0. Données et fonds de carte © IGN, Géoplateforme. <a href="index.html#sources">Données et outils utilisés</a></div></footer>
 </body>
 </html>
